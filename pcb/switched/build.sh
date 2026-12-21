@@ -32,6 +32,13 @@ run kicad-cli sch export pdf -o out/$NAME-schematic.pdf $NAME.kicad_sch
 run kicad-cli pcb export svg --mode-single --exclude-drawing-sheet --fit-page-to-board \
   --layers F.Cu,F.SilkS,F.Fab,Edge.Cuts -o out/$NAME-top.svg $NAME.kicad_pcb
 run kicad-cli pcb render --side top --width 1600 --height 900 --quality basic -o out/$NAME-3d.png $NAME.kicad_pcb
+echo "== Renders (high quality; copied to docs/ by hand when they change)"
+render() { local out=$1; shift; run kicad-cli pcb render --quality high --width 2000 --height 1200 "$@" -o "out/$NAME-$out.png" $NAME.kicad_pcb >/dev/null; echo "   out/$NAME-$out.png"; }
+render front-iso --perspective --floor --rotate "-55,0,-150" --zoom 1.35   # from the front edge: LEDs, switch headers, fuses
+render rear-iso  --perspective --floor --rotate "-50,0,30"   --zoom 1.35   # from the rear edge: pluggable outputs, regulators
+render top       --side top    --zoom 1.15
+render bottom    --side bottom --zoom 1.15
+run /usr/bin/python3 annotate.py   # labelled top view -> out/switched-annotated.png
 run kicad-cli pcb export gerbers --use-drill-file-origin -o out/gerbers/ $NAME.kicad_pcb
 run kicad-cli pcb export drill --drill-origin plot -o out/gerbers/ $NAME.kicad_pcb
 
