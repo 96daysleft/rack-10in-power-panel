@@ -63,11 +63,51 @@ Channel pitch is 21 mm. The input section takes the first 25 mm on the left.
 - **Receptacle:** GCT USB4125, a power-only 6-pin USB-C rated 3 A. It has only VBUS, GND, CC1 and CC2; there are no data lines. The opening sits on the rear edge.
 - **CC pull-ups:** each port has 22 kΩ from CC1 and CC2 to 5 V, which advertises **1.5 A** to a USB-C device. It doesn't matter for a USB-C to micro-USB cable, since the Pi 3B+ ignores CC, but it keeps the port well-behaved if you later plug in a USB-C device such as a Pi 4.
 - **VBUS is always live** while the channel's rocker is on. There is no USB-C source controller, so the port can't detect what's plugged in. **Only plug in devices that take power.** Never run a USB-C to USB-C cable to a laptop, charger or powered hub, because it could push its own power back into the board.
-- **Cables for a Pi 3B+:** the regulator outputs a fixed 5.0 V, and a Pi 3B+ flags under-voltage below about 4.63 V. That leaves only about 0.35 V for the cable, so use **short (≤ 30 cm) cables sold for charging**, with thick power wires. Thin 1 m data cables will drop too much. After bring-up, `vcgencmd get_throttled` should return `0x0`.
+- **Cables for a Pi 3B+:** the regulator outputs a fixed 5.0 V, and a Pi 3B+ flags under-voltage below about 4.63 V. That leaves only about 0.35 V for the cable, so use **short (≤ 30 cm) cables sold for charging**, with thick power wires, or build your own (see [DIY cables](#diy-usb-c-to-micro-usb-cables-charge-only)). Thin 1 m data cables will drop too much. After bring-up, `vcgencmd get_throttled` should return `0x0`.
 - **USB clamp bar:** a printed bar ([`cad/switched-usb-clamp.scad`](../cad/switched-usb-clamp.scad)) lies across all 8 receptacles and screws down with 4 × **M3 × 12** through H5–H8 into tray standoffs with heat-set inserts. When a cable is pulled or levered sideways, the load goes through the bar into the tray instead of tearing the receptacle's SMD pins off the pads. Each port is at most 10.5 mm from a screw. Its underside sits 3.2 mm above the board (`sw_usb_h`, GCT USB4125: 3.16 mm), so it presses lightly on the shells. If your print is loose, add a strip of 0.5 mm foam tape under it; if it rocks on the feet, sand the feet. Print it flat side down, no supports, as exported.
 
   ![USB clamp bar (orange) over the USB-C row, inside the rear wall](switched-usb-clamp.png)
 - **Pi 4 later?** A Pi 4 wants 5 V 3 A. The R-78B is a 2 A part, so you'd fit a 3 A regulator with the same pinout, and could raise the CC pull-ups to 10 kΩ (advertising 3 A).
+
+### DIY USB-C to micro-USB cables (charge only)
+
+To power the Pi 3B+s, you can build your own cables. Only two wires run the length of the cable, plus one resistor in the USB-C plug:
+
+```
+USB-C plug                                   micro-USB plug
+ VBUS (A4/A9/B4/B9) ────── red, 20-22 AWG ──── VBUS (pin 1)
+ GND  (A1/A12/B1/B12) ──── black, 20-22 AWG ── GND  (pin 5)
+ CC   (A5) ──[ 5.1 kΩ ]── GND    (in the USB-C plug)
+ D+, D−, SBU, VCONN: not connected            D+ (2), D− (3), ID (4): not connected
+```
+
+**Why the 5.1 kΩ (Rd):** USB-C uses the same plug at both ends, so a port can't assume there's a device on the other end. A USB-C port keeps VBUS **off** until it sees a 5.1 kΩ pull-down on CC that says "a device is here." A micro-USB device such as the Pi 3B+ is older than USB-C and has no CC pin, so the cable has to carry that resistor for it. Every store-bought USB-C to micro-USB cable has one.
+
+- **This board** doesn't check for the resistor, because its ports are always on, so a cable without it still works here. Fit it anyway. Without it, the cable shows 0 V on any real USB-C charger, laptop or power bank, and a perfectly good Pi looks dead.
+- **On this board** the 5.1 kΩ and the 22 kΩ pull-ups hold CC at about 0.94 V, the "1.5 A available" level, and the pair draws about 0.2 mA.
+- **One resistor per cable.** A USB-C plug has only one CC pin.
+- **Check the plug first.** Many DIY USB-C plug breakout boards already have the 5.1 kΩ on them, often marked `R1 5K1` or `5.1K`. Don't add a second one: two in parallel make 2.55 kΩ, which a charger reads as a fault.
+- **Never** put a resistor in series in VBUS or GND.
+
+**Fitting the resistor:**
+
+1. **On a plug breakout board (best):** solder a 0603 or 0805 SMD 5.1 kΩ, or a 1/8 W through-hole one, straight across the `CC` and `GND` pads. Then close the plug shell, or heat-shrink over the whole board.
+2. **Inline, on a bare plug with solder cups:** the resistor goes from the CC pin to ground, so it can't sit in either of the two cable wires on its own.
+   - Use a small 1/8 W axial resistor and trim its legs short.
+   - Solder one leg to the **CC (A5)** cup.
+   - Solder the other leg to the **GND** cup, or to the black wire where it joins the plug.
+   - Put 1.5 mm heat-shrink over the resistor and its bare legs first, so they can't touch VBUS or the metal shell.
+   - Then shrink a larger piece (6–9 mm, ideally adhesive-lined) over the whole plug end and the start of the cable. That also gives the joints strain relief.
+3. **Not mid-cable:** the resistor needs both CC and GND, and CC exists only inside the USB-C plug. Running a third wire just to put the resistor halfway along adds nothing.
+
+**Leave the data pins open on the Pi cables.** A Pi 3B+ takes full power with no data lines. If a cable is ever meant for charging a phone, bridging D+ to D− inside the micro-USB plug (pins 2–3) makes it charge faster. Don't do that on the Pi cables.
+
+**Before first use:**
+
+1. **Continuity:** with a meter, check VBUS to VBUS and GND to GND end to end, with **no** continuity between VBUS and GND.
+2. **Resistor:** measure about 5.1 kΩ between the USB-C plug's CC and GND, or between the CC pin and the shell if the shell is grounded.
+3. **Voltage:** plug it into a board channel and check 5.0 V at the micro-USB end.
+4. **On the Pi:** after it boots under load, `vcgencmd get_throttled` should return `0x0`.
 
 ### 12 V AUX output
 
