@@ -116,7 +116,7 @@ What the stand-ins show:
 - **Rockers:** the body (13 × 19 mm, about 16 mm deep from the recess) sits about 21.5–40.5 mm up. That clears the JST plugs, which reach about 19.6 mm high.
 - **Tightest spot:** the **lower spade's flag receptacle** ends about 24.5 mm behind the panel at about 22.5–28.5 mm high, just touching the CH fuse blades, which top out at about 26.7 mm, 24.4 mm back. If your rocker is deeper than the stand-in, pull the fuses or rotate the rockers 180° so the lead exits at the top. A shallower rocker or soldered leads clear it.
 - **Tallest parts:** the mini blade fuses reach about 26.7 mm and the R-78Bs about 27.6 mm above the tray's underside. That's just above the 26 mm wall, which is fine with no lid and well under 1U (44 mm).
-- **Stand-in sizes are datasheet-ish guesses.** Measure your toggles, fuse holders and Phoenix plugs before printing, and change `sw_rocker`, `sw_rocker_z`, `sw_jack_h`, `sw_plug_w` and the LED height if they differ.
+- **Stand-in sizes are datasheet-ish guesses.** Measure your rockers, fuse holders and Phoenix plugs before printing, and change `sw_rocker`, `sw_rocker_z`, `sw_jack_h`, `sw_plug_w` and the LED height if they differ.
 
 ## Build
 
