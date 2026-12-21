@@ -38,9 +38,9 @@ Why this order:
 | | |
 |---|---|
 | Size | 196 × 84 mm, 2-layer, **2 oz copper** recommended (the bus carries up to 5 A) |
-| Front edge | 9 right-angle 3 mm LEDs (PWR + CH1–8), 8 JST-XH switch headers |
+| Front edge | `DC IN` 5.5×2.1 barrel jack (front-left corner), 9 right-angle 3 mm LEDs (PWR + CH1–8), 8 JST-XH switch headers |
 | Middle | 8 blade fuses, the +12 V bus (2.5 mm trace), 8 regulators with input and output caps |
-| Rear edge | `DC IN` 5.5×2.1 barrel jack, `12V IN` + `OUT1`–`OUT8` Phoenix MSTBA 5.08 mm headers, all entering from the rear |
+| Rear edge | `12V IN` + `OUT1`–`OUT8` Phoenix MSTBA 5.08 mm headers, plugs entering from the rear |
 | GND | Solid B.Cu pour |
 | Mounting | 4 × M3 at the corners (3 mm in from each edge) |
 
@@ -59,7 +59,12 @@ Channel pitch is 21 mm. The input section takes the first 25 mm on the left.
 
 ### Switches
 
-Each channel's switch is **off-board**: a panel-mount SPST mini toggle (MTS-101/102 class, rated ≥ 3 A DC) on a 2-wire JST-XH lead. This keeps the board simple, and the switch can sit wherever the front panel has room.
+Each channel's switch is **off-board**: a **mini rocker, 12 V 20 A, T85, 2-pin SPST** (the KCD1-style snap-in rocker) on the front panel, wired to the board with a 2-wire JST-XH lead.
+
+- **Mounted vertically,** above that channel's LED. The rocker's bezel is about 21 mm wide, the same as the channel pitch, so rockers can't sit side by side horizontally. Vertically each one takes 15 mm, which leaves 6 mm between bezels. The cutout is 13.1 × 19.4 mm (`sw_rocker`). Check yours: some T85 rockers need 13 × 19 or 13.5 × 19.5.
+- **Panel thickness:** snap-in clips grip a 1–2.5 mm panel, and the printed panel is 4 mm. Each cutout therefore sits in a 17 × 23 mm recess on the back, which thins the panel to 2 mm (`sw_rocker_t`).
+- **Wiring:** the two terminals are 4.8 mm spades. Use **90° flag receptacles** (or solder the leads) so the leads drop straight down to the JST header. Straight receptacles stick out about 20 mm behind the rocker and hit the fuse tops.
+- **Rating:** at 20 A the rocker is far more than the ~1 A a channel draws. The 2-pin version has no lamp; the board LED does that job.
 
 - **XH pin 1** is fused 12 V and **pin 2** goes to the regulator.
 - **No switch on a channel?** Plug in an XH plug with its two contacts bridged.
@@ -67,8 +72,8 @@ Each channel's switch is **off-board**: a panel-mount SPST mini toggle (MTS-101/
 
 ### Input
 
-- **J18 `DC IN`:** a CUI PJ-063AH barrel jack (2.0 mm pin, rated 8 A at 24 V) in the rear-left corner, with its opening flush with the rear edge. A standard 5.5×2.1 brick plug (Mean Well GST60A12-P1J) goes straight in, **centre-positive**.
-- **J1 `12V IN`:** an MSTBA header right beside the jack, **in parallel** with it. Pin 1 = **+**, pin 2 = **−**. Use it for a wired lead instead of the jack, such as a bigger supply or a bus from another panel.
+- **J18 `DC IN`:** a CUI PJ-063AH barrel jack (2.0 mm pin, rated 8 A at 24 V) in the **front-left corner**, with its opening flush with the front edge. A standard 5.5×2.1 brick plug (Mean Well GST60A12-P1J) goes in through a 12.5 mm hole in the front panel, **centre-positive**. The hole is wide enough for the plug's overmould, so the barrel reaches fully into the jack.
+- **J1 `12V IN`:** an MSTBA header on the rear edge, **in parallel** with the jack. Pin 1 = **+**, pin 2 = **−**. Use it for a wired lead instead of the jack, such as a bigger supply or a bus from another panel.
 - **Use one input at a time.** The two inputs are joined on the board, so two supplies would fight each other.
 - **F1:** a 5 A mini blade fuse, sized to the 60 W brick. With a bigger brick, raise it to no more than 7.5 A on 2 oz copper.
 - **D10, SMCJ15A TVS:** clamps spikes. It is unidirectional, so a reversed input makes it conduct hard and **F1 blows**. That gives you reverse-polarity protection without a series diode drop. Replace F1 after a reversal, and check D10 if it keeps blowing.
@@ -92,25 +97,26 @@ The regulators can deliver more than the brick can supply (8 × 10 W). **The bri
 ![Switched panel](switched-panel-preview.png)
 
 - **Board:** sits on 4 standoffs (6 mm, M3 heat-set inserts), centred in the tray with about 4.5 mm to each side wall. Its front edge is flush with the back of the front panel. The mapping is `tray = KiCad + (-93, -99.5)`.
-- **Front panel:** has a 3.2 mm hole per channel LED with a 6.4 mm toggle hole above it (`sw_toggle_z` = 31 mm), and a PWR LED hole on the left. There's no rocker, DC jack or vents; input power comes in at the rear.
+- **Front panel:** each channel has a 3.2 mm LED hole with a vertical 13.1 × 19.4 mm rocker cutout above it (centred at `sw_rocker_z` = 31 mm), recessed to 2 mm from the back. On the left are the 12.5 mm barrel-jack hole (centred 6.5 mm above the board top, `sw_jack_h`) and the PWR LED hole. There are no vents.
   - LED holes are 16.1 mm above the tray's underside: 2.5 mm floor + 6 mm standoff + 1.6 mm board + 6 mm LED height.
-  - Lens centres sit at panel x = 67.7 + 21·k mm for CH1–8, and 40.7 mm for PWR.
-- **Rear wall:** has an open-top window, 13 mm wide, at the barrel jack and each of the 9 MSTB plugs (12 V IN + OUT1–8). The jack and 12 V IN windows merge into one. The window bottoms sit just below the board's top surface, so the brick plug and the plugs pass through the wall and their cables leave straight out the back.
+  - Lens centres sit at panel x = 67.7 + 21·k mm for CH1–8, and 50.7 mm for PWR (barrel jack hole at 35.6 mm).
+- **Rear wall:** has an open-top window, 13 mm wide, at each of the 9 MSTB plugs (12 V IN + OUT1–8). The window bottoms sit just below the board's top surface, so the plugs pass through the wall and the pigtails leave straight out the back.
 - **Side walls:** each has vertical vent slots beside the regulator row, for 4–5 W of regulator heat. Print in PETG.
 
-Fit check with stand-ins for the tall parts, the toggles and their leads ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
+Fit check with stand-ins for the tall parts, the rockers and their leads, and the brick plug ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
 
 ![Switched board in the tray, from the rear](switched-assembly.png)
 
 ![Top view (front panel at the bottom)](switched-assembly-top.png)
 
-![Front: 8 toggles, 8 channel LEDs + PWR](switched-assembly-front.png)
+![Front: barrel jack, 8 vertical rockers, 8 channel LEDs + PWR](switched-assembly-front.png)
 
 What the stand-ins show:
 
-- **Toggles:** the MTS-102 class body (8 × 13 × 10 mm) behind the panel sits about 24.5–37.5 mm up and reaches back about 16 mm with its lugs. That clears the JST headers (to about 20 mm high) and the fuses, which start about 23 mm behind the panel.
+- **Rockers:** the body (13 × 19 mm, about 16 mm deep from the recess) sits about 21.5–40.5 mm up. That clears the JST plugs, which reach about 19.6 mm high.
+- **Tightest spot:** the **lower spade's flag receptacle** ends about 24.5 mm behind the panel at about 22.5–28.5 mm high, just touching the CH fuse blades, which top out at about 26.7 mm, 24.4 mm back. If your rocker is deeper than the stand-in, pull the fuses or rotate the rockers 180° so the lead exits at the top. A shallower rocker or soldered leads clear it.
 - **Tallest parts:** the mini blade fuses reach about 26.7 mm and the R-78Bs about 27.6 mm above the tray's underside. That's just above the 26 mm wall, which is fine with no lid and well under 1U (44 mm).
-- **Stand-in sizes are datasheet-ish guesses.** Measure your toggles, fuse holders and Phoenix plugs before printing, and change `sw_toggle_z`, `sw_plug_w` and the LED height if they differ.
+- **Stand-in sizes are datasheet-ish guesses.** Measure your toggles, fuse holders and Phoenix plugs before printing, and change `sw_rocker`, `sw_rocker_z`, `sw_jack_h`, `sw_plug_w` and the LED height if they differ.
 
 ## Build
 
@@ -124,7 +130,7 @@ It regenerates the KiCad files from `generate.py`, runs ERC and DRC (with schema
 
 ## Open questions / next steps
 
-1. **Test print:** print a thin strip of the front panel to check the toggle and LED holes against the real board on its standoffs.
+1. **Test print:** print a thin strip of the front panel to check the rocker cutouts (and the clip grip at 2 mm), the jack hole and the LED holes against the real board on its standoffs.
 2. **Phoenix part numbers:** check them against the PCBWay/LCSC quote. The header is MSTBA 2,5/2-G-5,08 and the plug is MSTB 2,5/2-ST-5,08.
 3. **More current:** to run past 60 W, use a 12 V 10 A brick, a 7.5–10 A F1 and a wider bus, or split the bus into two fused halves.
 4. **Optional per-channel current sensing:** INA3221 ×3 on I²C, like the carrier v0.2 idea.

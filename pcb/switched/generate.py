@@ -5,7 +5,7 @@ Single source of truth: PARTS (symbol, footprint, placement), NETS and ROUTES be
 Writes switched.kicad_sch, .kicad_pcb and .kicad_pro next to this file.
 
 Signal chain (see ../../docs/switched-board.md):
-  12 V IN (5.5x2.1 barrel jack J18, or the pluggable J1 beside it) -> main fuse -> TVS -> +12 V bus
+  12 V IN (5.5x2.1 barrel jack J18 through the front panel, or the pluggable J1 at the rear) -> main fuse -> TVS -> +12 V bus
   per channel: blade fuse -> panel switch (JST-XH lead) -> 78xx-footprint buck
                -> output LED -> pluggable output (pigtail plugs in)
 
@@ -61,16 +61,17 @@ MPN_LED = "any 3 mm green LED (or Dialight 551-0207F right-angle housing)"
 PARTS = {
     # Input section, left of the channels
     "J1": (T2, "12V IN (1=+ 2=-)", PLUG, (117, OUT_Y, 0), (20, 20)),
-    # Barrel jack in parallel with J1, opening flush with the rear edge (brick plugs straight in)
-    "J18": ("Connector:Barrel_Jack_MountingPin", "DC 12V 5.5x2.1", JACK, (106.6, 171.4, 0), (20, 45)),
+    # Barrel jack in parallel with J1, front-left corner, opening flush with the front edge
+    # so the brick plugs in through the front panel
+    "J18": ("Connector:Barrel_Jack_MountingPin", "DC 12V 5.5x2.1", JACK, (106.6, 112.6, 180), (20, 45)),
     "F1": ("Device:Fuse", "5A mini blade", FUSE, (111, 150, 0), (45, 20)),
     "D10": ("Device:D_Zener", "SMCJ15A (TVS)", "Diode_SMD:D_SMC", (114.5, 140, 180), (70, 20)),
-    "C17": ("Device:C_Polarized", "470uF 25V", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", (104, 126, 0), (90, 20)),
-    "R1": ("Device:R", "2k2", R0805, (111.5, 117.5, 0), (110, 20)),
-    "D1": ("Device:LED", "PWR green", LED_RA, (113, LED_Y, 180), (130, 20)),
-    "H1": ("Mechanical:MountingHole", "M3", HOLE, (103, 103, 0), (20, 178)),
+    "C17": ("Device:C_Polarized", "470uF 25V", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", (115, 126, 0), (90, 20)),
+    "R1": ("Device:R", "2k2", R0805, (121, 117.5, 0), (110, 20)),
+    "D1": ("Device:LED", "PWR green", LED_RA, (123, LED_Y, 180), (130, 20)),
+    "H1": ("Mechanical:MountingHole", "M3", HOLE, (103, 121, 0), (20, 178)),  # behind the jack
     "H2": ("Mechanical:MountingHole", "M3", HOLE, (293, 103, 0), (35, 178)),
-    "H3": ("Mechanical:MountingHole", "M3", HOLE, (103, 165, 0), (50, 178)),  # moved up: the jack takes the corner
+    "H3": ("Mechanical:MountingHole", "M3", HOLE, (103, 181.5, 0), (50, 178)),
     "H4": ("Mechanical:MountingHole", "M3", HOLE, (293, 181.5, 0), (65, 178)),
     "#FLG01": ("power:PWR_FLAG", "PWR_FLAG", None, None, (85, 178)),
     "#FLG02": ("power:PWR_FLAG", "PWR_FLAG", None, None, (100, 178)),
@@ -97,22 +98,22 @@ NETS = {
 W12, WCH, WS = 2.5, 1.0, 0.5
 ROUTES = [
     ("VIN", W12, [("pad", "J1", "1"), (117, 167), (111, 167), (111, 153.4)]),
-    ("VIN", W12, [("pad", "J18", "1"), (111, 167)]),
+    ("VIN", W12, [("pad", "J18", "1"), (106.6, 146.6), ("pad", "F1", "1")]),  # front jack down the left edge
     ("VIN", W12, [(111, 150), (111, 153.4)]),                 # fuse clip: join its two pads
     ("+12V", W12, [(120.92, 150), (120.92, 153.4)]),          # fuse clip: join its two pads
     ("+12V", W12, [(120.92, 150), (120.92, BUS_Y)]),          # main fuse up to the bus
-    ("+12V", W12, [("pad", "C17", "1"), (104, BUS_Y), (CH_X0 + CH_P * (NCH - 1) + 15, BUS_Y)]),
+    ("+12V", W12, [("pad", "C17", "1"), (115, BUS_Y), (CH_X0 + CH_P * (NCH - 1) + 15, BUS_Y)]),
     ("+12V", W12, [("pad", "D10", "1"), (120.92, 140)]),
-    ("GND", WS, [("pad", "D10", "2"), ("via", 108.3, 140)]),
-    ("+12V", WS, [("pad", "R1", "2"), (117, 122), (117, BUS_Y)]),
-    ("PWR_LED", WS, [("pad", "R1", "1"), (110.46, 116), ("pad", "D1", "2")]),
+    ("GND", WS, [("pad", "D10", "2"), ("via", 111.1, 143.2)]),
+    ("+12V", WS, [("pad", "R1", "2"), (124, 119.5), (124, BUS_Y)]),
+    ("PWR_LED", WS, [("pad", "R1", "1"), (120.46, 116), ("pad", "D1", "2")]),
 ]
 SILK = [  # (text, x, y, size_mm)
     ("switched v0.1", 112, 162, 1.0),
     ("+ 12V IN -", 119.54, 168.5, 1.0),
-    ("DC IN", 106.6, 168.2, 0.9),
+    ("DC IN", 106.6, 116.2, 0.9),
     ("MAIN 5A", 104.5, 151.7, 0.9),
-    ("PWR", 117.5, 106, 0.9),
+    ("PWR", 116, 107, 0.9),
 ]
 
 # Eight identical channels: fuse -> switch header -> regulator -> LED -> pluggable output

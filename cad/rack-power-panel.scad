@@ -21,9 +21,9 @@
 //               terminals; the tray has 4 standoffs instead of pockets
 //
 //   switched  Eight switched + fused channels on the board in pcb/switched/:
-//               a toggle and a status LED per channel on the front panel, the
-//               board on 4 standoffs, and rear-wall windows for the barrel jack,
-//               the pluggable 12 V input and the 8 outputs (no rear jack, rocker or loose fuse)
+//               a vertical mini rocker and a status LED per channel and the
+//               board's barrel jack on the front panel, the board on 4 standoffs,
+//               and rear-wall windows for the pluggable 12 V input and 8 outputs (no rear jack, rocker or loose fuse)
 //
 // expansion-panel.scad, six-panel.scad, six-pcb-panel.scad and switched-panel.scad
 // are wrappers that include this file with role = "expansion" / "six" / "six-pcb" / "switched".
@@ -108,13 +108,18 @@ vent_jack_gap = 4;    // keep vents this far from a front jack
 /* [Switched board] (role = "switched"; positions are KiCad mm from pcb/switched/generate.py) */
 sw_off      = [-93, -99.5];  // KiCad -> tray: board centred in the tray, front edge flush with the panel
 sw_size     = [196, 84];
-sw_holes    = [[103, 103], [293, 103], [103, 165], [293, 181.5]];  // H3 sits forward of the DC jack
-sw_led_x    = concat([111.73], [for (k = [0 : 7]) 138.73 + 21 * k]); // PWR, then CH1-8 lens centres
+sw_holes    = [[103, 121], [293, 103], [103, 181.5], [293, 181.5]];  // H1 sits behind the DC jack
+sw_led_x    = concat([121.73], [for (k = [0 : 7]) 138.73 + 21 * k]); // PWR, then CH1-8 lens centres
 sw_led_h    = 6.0;           // LED lens centre above the board top (footprint Z = 6.0)
 sw_led_d    = 3.2;           // 3 mm LED
-sw_toggle_d = 6.4;           // MTS-101/102 mini toggle, 6 mm (M6) bushing
-sw_toggle_z = 31;            // toggle centre height; its body stays above the board's front parts
-sw_plug_x   = concat([106.6, 119.54], [for (k = [0 : 7]) 133.54 + 21 * k]); // DC jack, 12V IN plug, then OUT1-8
+sw_rocker   = [13.1, 19.4];  // KCD1-style mini rocker (T85, 2-pin SPST) cutout, mounted vertically (w, h)
+sw_rocker_z = 31;            // rocker centre height; its body stays above the board's front parts
+sw_rocker_t = 2.0;           // panel thickness at the rocker: snap-in clips grip 1-2.5 mm panels
+sw_recess   = [17, 23];      // back-side recess around each rocker cutout, down to sw_rocker_t
+sw_jack_x   = 106.6;         // J18 barrel jack centre (KiCad x)
+sw_jack_h   = 6.5;           // jack bore centre above the board top (CUI PJ-063AH; check yours)
+sw_jack_d   = 12.5;          // panel hole: lets the brick plug's overmould reach the jack
+sw_plug_x   = concat([119.54], [for (k = [0 : 7]) 133.54 + 21 * k]); // 12V IN plug, then OUT1-8
 sw_plug_w   = 13;            // rear-wall window per MSTB plug (plug body ~10.2 wide)
 sw_vents_y  = [30, 70];      // side-wall vent band (tray y), beside the regulators
 
@@ -144,13 +149,14 @@ module panel_2d() {
             translate([x, z])
                 hull() for (dx = [-(slot_l - slot_w) / 2, (slot_l - slot_w) / 2])
                     translate([dx, 0]) circle(d = slot_w);
-        // switched board: per-channel status LED, with its toggle above it
+        // switched board: per-channel status LED with its rocker above it, and the barrel jack
         if (is_switched) {
             for (i = [0 : len(sw_led_x) - 1]) {
                 x = sw_t([sw_led_x[i], 0])[0] + tray_x0;
                 translate([x, board_top + sw_led_h]) circle(d = sw_led_d);
-                if (i > 0) translate([x, sw_toggle_z]) circle(d = sw_toggle_d);  // no toggle for PWR
+                if (i > 0) translate([x - sw_rocker[0] / 2, sw_rocker_z - sw_rocker[1] / 2]) square(sw_rocker);  // no rocker for PWR
             }
+            translate([sw_t([sw_jack_x, 0])[0] + tray_x0, board_top + sw_jack_h]) circle(d = sw_jack_d);
         }
         // rocker switch
         if (!is_switched && (has_input || expansion_rocker))
@@ -167,7 +173,14 @@ module panel_2d() {
     }
 }
 
-module front_panel() rotate([90, 0, 0]) linear_extrude(panel_t) panel_2d();
+module front_panel() difference() {
+    rotate([90, 0, 0]) linear_extrude(panel_t) panel_2d();
+    // switched: thin the panel to sw_rocker_t around each rocker, from the back
+    if (is_switched)
+        for (i = [1 : len(sw_led_x) - 1])
+            translate([sw_t([sw_led_x[i], 0])[0] + tray_x0 - sw_recess[0] / 2, -(panel_t - sw_rocker_t), sw_rocker_z - sw_recess[1] / 2])
+                cube([sw_recess[0], panel_t - sw_rocker_t + 0.1, sw_recess[1]]);
+}
 
 // ---------- tray parts ----------
 module pocket(inner) {

@@ -1,5 +1,5 @@
 // Switched board (pcb/switched) in its tray, with stand-ins for the tall parts,
-// the panel toggles and their leads, for a fit check only (not for printing).
+// the panel rockers and their leads, and the brick plug in the front jack, for a fit check only (not for printing).
 // Board positions are KiCad coordinates from pcb/switched/generate.py, converted
 // to tray coordinates with sw_t() (rack-power-panel.scad).
 include <switched-panel.scad>
@@ -40,12 +40,15 @@ module jst(pin1) at([pin1 - 2.45, SW_Y - 2.35]) {
 }
 SW_Y = 108;
 
-// MTS-102 class mini toggle on the panel, centre x (tray), behind-panel body + lugs
-module toggle(x) {
-    translate([x - 4, 0.5, sw_toggle_z - 6.5]) color([0.15, 0.15, 0.15]) cube([8, 10, 13]);
-    color("silver") for (dz = [-3, 3]) translate([x - 0.5, 10.5, sw_toggle_z + dz - 0.5]) cube([1, 6, 1]);
-    color("silver") translate([x, -panel_t, sw_toggle_z]) rotate([90, 0, 0]) cylinder(d = 6, h = 8);   // bushing + nut
-    color("silver") translate([x, -panel_t - 8, sw_toggle_z]) rotate([75, 0, 0]) cylinder(d = 2.5, h = 11); // lever
+// KCD1 / T85 style 2-pin mini rocker, mounted vertically; x = centre (tray).
+// Bezel and paddle in front of the panel, body behind it (from the 2 mm recess),
+// two 4.8 mm spade terminals stacked on the centreline at the back.
+module rocker(x) {
+    rz = sw_rocker_z;
+    color([0.12, 0.12, 0.12]) translate([x - 7.5, -panel_t - 2.5, rz - 10.5]) cube([15, 2.5, 21]);        // bezel
+    color("red") translate([x - 5.5, -panel_t - 5, rz - 8.5]) rotate([-12, 0, 0]) cube([11, 3, 17]);   // paddle
+    color([0.15, 0.15, 0.15]) translate([x - 6.5, -(panel_t - sw_rocker_t), rz - 9.5]) cube([13, 16, 19]); // body
+    color("silver") for (dz = [-4.5, 4.5]) translate([x - 2.4, 14, rz + dz - 0.4]) cube([4.8, 7, 0.8]);    // spades
 }
 
 module board() {
@@ -56,11 +59,12 @@ module board() {
     at([106.5, 126]) color([0.1, 0.2, 0.6]) cylinder(d = 10, h = 16);   // C17 470 uF
     at([109.5, 137.5]) color([0.2, 0.2, 0.2]) cube([10, 5, 2.5]);       // D10 TVS
     plug(117);                                                          // J1, pluggable 12 V IN
-    // J18 barrel jack (CUI PJ-063AH) with the brick's plug in it, opening at the rear edge
-    at([106.6 - 4.5, 171.4 - 1.5]) color([0.15, 0.15, 0.15]) cube([9, 14.1, 11]);
-    at([106.6, 184], top + 6.5) rotate([-90, 0, 0]) {
-        color([0.1, 0.1, 0.1]) cylinder(d = 9.5, h = 16);                // plug overmould
-        color([0.1, 0.1, 0.1]) translate([0, 0, 16]) cylinder(d = 4, h = 12); // brick cable
+    // J18 barrel jack (CUI PJ-063AH), opening at the front edge, with the brick's plug
+    // coming in through the front panel
+    at([sw_jack_x - 4.5, 100]) color([0.15, 0.15, 0.15]) cube([9, 14.1, 11]);
+    at([sw_jack_x, 100], top + sw_jack_h) rotate([90, 0, 0]) {
+        color([0.1, 0.1, 0.1]) cylinder(d = 9.5, h = 18);                // plug overmould
+        color([0.1, 0.1, 0.1]) translate([0, 0, 18]) cylinder(d = 4, h = 14); // brick cable
     }
     led(sw_led_x[0]);
     for (k = [0 : NCH - 1]) {
@@ -75,13 +79,17 @@ module board() {
 module front_parts()
     for (k = [0 : NCH - 1]) {
         x = sw_t([sw_led_x[k + 1], 0])[0];
-        toggle(x);
-        // toggle lugs -> JST plug on the board (two short leads)
+        rocker(x);
+        // spades -> JST plug on the board: flag (90 degree) receptacles, leads drop
+        // straight down in front of the fuses
         j = sw_t([x0(k) + 5.08, SW_Y]);
-        for (i = [0, 1])
-            wire([[x - 0.5 + i, 16.5, sw_toggle_z + (i ? 3 : -3)], [x - 0.5 + i, 20, sw_toggle_z - 4],
-                  [j[0] + 2.5 * i, j[1] + 1, top + 15], [j[0] + 2.5 * i, j[1] + 1, top + 9.5]],
+        for (i = [0, 1]) {
+            sz = sw_rocker_z + (i ? 4.5 : -4.5);
+            color("royalblue") translate([x - 3, 20.5, sz - 3]) cube([6, 4, 6]);                 // flag receptacle
+            wire([[x - 1 + 2 * i, 22.5, sz - 3], [x - 1 + 2 * i, 21, top + 15],
+                  [j[0] + 2.5 * i, j[1] + 1, top + 13], [j[0] + 2.5 * i, j[1] + 1, top + 9.5]],
                  i ? YEL : RED, 1.2);
+        }
     }
 
 translate([tray_x0, -0.5, 0]) { board(); front_parts(); }

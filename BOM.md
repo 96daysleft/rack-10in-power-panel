@@ -117,6 +117,6 @@ References match `pcb/switched/switched.kicad_sch`. `pcb/switched/build.sh` also
 | J2–J9 | 8 | JST B2B-XH-A (switch leads) | THT |
 | J18 | 1 | CUI PJ-063AH barrel jack, 5.5 × 2.0 mm, 8 A (takes 5.5×2.1 brick plugs) | THT |
 
-**Off-board:** 8 × SPST mini toggles rated ≥ 3 A DC (MTS-101/102 class) on 2-wire JST-XH leads, 12 V brick plugged into the J18 barrel jack (or a lead into the J1 plug), device pigtails into the output plugs, 4 × M3 × 6 screws + 4 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`, PETG).
+**Off-board:** 8 × mini rocker switches, 12 V 20 A, T85, 2-pin SPST (KCD1-style snap-in, 13 × 19 mm cutout), each on a 2-wire JST-XH lead with 4.8 mm **90° flag** receptacles. The 12 V brick plugs into the J18 barrel jack through the front panel (or use a lead into the J1 plug). device pigtails into the output plugs, 4 × M3 × 6 screws + 4 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`, PETG).
 
 **Rough cost:** about $80–120 in parts (the eight R-78Bs and nine Phoenix header/plug pairs are most of it) plus board and assembly. Get a quote for 5.

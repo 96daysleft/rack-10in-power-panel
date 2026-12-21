@@ -19,17 +19,17 @@ BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 # (label, KiCad target, label y in mm-equivalent) - left: input section, right: CH8 column
 LEFT = [
-    ("PWR LED", (111.7, 104.5), 101),
-    ("Bulk cap 470 µF", (106.5, 126), 120),
+    ("PWR LED", (121.7, 104.5), 98),
+    ("DC jack 5.5×2.1: the brick plugs\nin through the front panel", (106.6, 107), 109),
+    ("Bulk cap 470 µF", (117.5, 126), 122),
     ("TVS: surges, and blows the\nmain fuse if wired backwards", (114.5, 140), 137),
     ("Main fuse 5 A", (116, 151.7), 152),
-    ("DC jack 5.5×2.1: the brick\nplugs straight in", (106.6, 178), 166),
-    ("or 12 V IN plug (wired lead)", (119.5, 179), 181),
+    ("or 12 V IN plug at the rear\n(wired lead)", (119.5, 179), 178),
 ]
 X8 = 125 + 21 * 7
 RIGHT = [
     ("Status LED, lit = output OK\n(shows through the panel)", (X8 + 13.7, 104), 98),
-    ("Switch header to panel toggle", (X8 + 6.3, 108), 112),
+    ("Switch header to panel rocker", (X8 + 6.3, 108), 112),
     ("2 A blade fuse", (X8 + 10, 126.3), 124),
     ("+12 V bus", (X8 + 15, 133), 134),
     ("Regulator, 7805 pinout\n(socket it to swap voltage)", (X8 + 10.1, 148), 149),
