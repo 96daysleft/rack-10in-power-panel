@@ -116,6 +116,6 @@ References match `pcb/switched/switched.kicad_sch`. `pcb/switched/build.sh` also
 | J1, J10–J17 | 9 | Phoenix MSTBA 2,5/2-G-5,08 header (1757242) **+ mating MSTB 2,5/2-ST-5,08 plug (1757019)** | THT |
 | J2–J9 | 8 | JST B2B-XH-A (switch leads) | THT |
 
-**Off-board:** 8 × SPST mini toggles rated ≥ 3 A DC (MTS-101/102 class) on 2-wire JST-XH leads, 12 V brick pigtail into the J1 plug, device pigtails into the output plugs, 4 × M3 standoffs. The tray and panel model is not done yet.
+**Off-board:** 8 × SPST mini toggles rated ≥ 3 A DC (MTS-101/102 class) on 2-wire JST-XH leads, 12 V brick pigtail into the J1 plug, device pigtails into the output plugs, 4 × M3 × 6 screws + 4 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`, PETG).
 
 **Rough cost:** about $80–120 in parts (the eight R-78Bs and nine Phoenix header/plug pairs are most of it) plus board and assembly. Get a quote for 5.

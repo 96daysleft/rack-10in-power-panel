@@ -1,0 +1,81 @@
+// Switched board (pcb/switched) in its tray, with stand-ins for the tall parts,
+// the panel toggles and their leads, for a fit check only (not for printing).
+// Board positions are KiCad coordinates from pcb/switched/generate.py, converted
+// to tray coordinates with sw_t() (rack-power-panel.scad).
+include <switched-panel.scad>
+use <six-assembly.scad>   // wire()
+
+$fn = 16;
+RED = "red"; BLK = [0.15, 0.15, 0.15]; CAB = [0.25, 0.25, 0.28]; YEL = "gold";
+
+board_z = floor_t + standoff_h;   // underside of the board
+top     = board_top;
+NCH     = 8;
+function x0(k) = 125 + 21 * k;    // channel k's left edge (KiCad), CH_X0 + CH_P * k
+
+module at(p, z = top) { q = sw_t(p); translate([q[0], q[1], z]) children(); }
+
+// Keystone 3568 holder with a mini blade fuse; xl/yt = courtyard's left/front corner
+module fuse(xl, yt) at([xl, yt]) {
+    color([0.1, 0.1, 0.1]) cube([16.6, 7.4, 7.6]);
+    color("tan") translate([2.8, 1.8, 7.6]) cube([10.9, 3.8, 9]);
+}
+module regulator(pin1) at([pin1 - 3.21, REG_Y - 2]) color([0.12, 0.12, 0.12]) cube([11.5, 8.5, 17.5]);
+REG_Y = 145;
+// MSTBA header + MSTB plug pushed in from the rear; pin1 = KiCad x of pin 1
+module plug(pin1) {
+    at([pin1 - 4.07, 170.6]) color("limegreen") cube([13.2, 13.9, 8.5]);              // header
+    at([pin1 - 2.55, 184.5], top + 0.6) color("green") cube([10.2, 15, 11.5]);       // plug
+    for (dx = [0, 5.08])                                                             // pigtail out the back
+        wire([[sw_t([pin1 + dx, 0])[0], sw_t([0, 199])[1], top + 6],
+              [sw_t([pin1 + dx, 0])[0], sw_t([0, 199])[1] + 12, top + 3]], dx == 0 ? RED : BLK, 1.8);
+}
+module led(cx) at([cx, 100.6], top + sw_led_h) rotate([-90, 0, 0]) {
+    color("lime") cylinder(d = 3, h = 5.3);
+    color("silver") for (dx = [-1.27, 1.27]) translate([dx, 0, 5.3]) cylinder(d = 0.5, h = 6.4);
+}
+module jst(pin1) at([pin1 - 2.45, SW_Y - 2.35]) {
+    color("white") cube([7.4, 5.75, 7]);
+    color("ivory") translate([0.4, 0.4, 7]) cube([6.6, 4.9, 2.5]);  // XH plug
+}
+SW_Y = 108;
+
+// MTS-102 class mini toggle on the panel, centre x (tray), behind-panel body + lugs
+module toggle(x) {
+    translate([x - 4, 0.5, sw_toggle_z - 6.5]) color([0.15, 0.15, 0.15]) cube([8, 10, 13]);
+    color("silver") for (dz = [-3, 3]) translate([x - 0.5, 10.5, sw_toggle_z + dz - 0.5]) cube([1, 6, 1]);
+    color("silver") translate([x, -panel_t, sw_toggle_z]) rotate([90, 0, 0]) cylinder(d = 6, h = 8);   // bushing + nut
+    color("silver") translate([x, -panel_t - 8, sw_toggle_z]) rotate([75, 0, 0]) cylinder(d = 2.5, h = 11); // lever
+}
+
+module board() {
+    o = sw_t([100, 100]);
+    color("darkgreen") translate([o[0], o[1], board_z]) cube([sw_size[0], sw_size[1], 1.6]);
+    // input section
+    fuse(107.67, 148.03);                                       // F1 main fuse
+    at([106.5, 126]) color([0.1, 0.2, 0.6]) cylinder(d = 10, h = 16);   // C17 470 uF
+    at([109.5, 137.5]) color([0.2, 0.2, 0.2]) cube([10, 5, 2.5]);       // D10 TVS
+    plug(111);
+    led(sw_led_x[0]);
+    for (k = [0 : NCH - 1]) {
+        fuse(x0(k) + 1.74, 122.63);
+        regulator(x0(k) + 7.58);
+        jst(x0(k) + 5.08);
+        led(sw_led_x[k + 1]);
+        plug(x0(k) + 6);
+    }
+}
+
+module front_parts()
+    for (k = [0 : NCH - 1]) {
+        x = sw_t([sw_led_x[k + 1], 0])[0];
+        toggle(x);
+        // toggle lugs -> JST plug on the board (two short leads)
+        j = sw_t([x0(k) + 5.08, SW_Y]);
+        for (i = [0, 1])
+            wire([[x - 0.5 + i, 16.5, sw_toggle_z + (i ? 3 : -3)], [x - 0.5 + i, 20, sw_toggle_z - 4],
+                  [j[0] + 2.5 * i, j[1] + 1, top + 15], [j[0] + 2.5 * i, j[1] + 1, top + 9.5]],
+                 i ? YEL : RED, 1.2);
+    }
+
+translate([tray_x0, -0.5, 0]) { board(); front_parts(); }

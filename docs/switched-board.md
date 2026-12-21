@@ -73,15 +73,32 @@ The regulators can deliver more than the brick can supply (8 × 10 W). **The bri
 | Spare | CH8 | — |
 | **Total** | | **~44 W** on a 60 W brick, ~3.7 A through the 5 A F1 |
 
-## Fit in the 1U tray
+## Tray and panel
 
-These numbers are unchecked. Verify them before ordering:
+[`cad/switched-panel.scad`](../cad/switched-panel.scad) (`role = "switched"` in `cad/rack-power-panel.scad`). All its positions come from the KiCad coordinates in `generate.py`, through the `sw_*` parameters. **If you move a part on the board, update those parameters too.**
 
-- **Board size:** the tray is 210 mm wide outside, about 205 mm inside, so the 196 mm board fits with about 4 mm each side. It is 84 mm deep, the same as the six-carrier, inside the 90 mm tray.
-- **Heights:** the tallest parts are a mini blade fuse in its holder (about 17 mm) and the MSTB plug (about 15 mm). Together with 6 mm standoffs and the 1.6 mm board, that is about 25 mm, which is under the 26 mm wall. **Check against your real parts.**
-- **LEDs:** the footprint puts the lens centre **6 mm above the board** (Z = 6.0), with its tip at the board's front edge. With 6 mm standoffs, that is about 13.6 mm above the tray floor. The front panel needs 3.2 mm holes there, at the channel LED x positions (lens centre 38.7 + 21 · k mm from the board's left edge for CH1–8 with k = 0–7, PWR at 11.7 mm). If the panel sits more than about 1 mm in front of the board edge, use light pipes or LED spacers.
-- **Switches:** 8 toggles plus 9 LEDs on a 254 mm panel is a 21 mm pitch per channel, which is roomy for MTS-102 toggles (6 mm bushing, about 13 mm body).
-- **Tray model:** the OpenSCAD tray and panel for this board are **not done yet** (next step: a `role = "switched"` variant with the standoffs, LED holes, toggle holes and rear cutouts for the 9 MSTB plugs).
+![Switched panel](switched-panel-preview.png)
+
+- **Board:** sits on 4 standoffs (6 mm, M3 heat-set inserts), centred in the tray with about 4.5 mm to each side wall. Its front edge is flush with the back of the front panel. The mapping is `tray = KiCad + (-93, -99.5)`.
+- **Front panel:** has a 3.2 mm hole per channel LED with a 6.4 mm toggle hole above it (`sw_toggle_z` = 31 mm), and a PWR LED hole on the left. There's no rocker, DC jack or vents; input power comes in at the rear.
+  - LED holes are 16.1 mm above the tray's underside: 2.5 mm floor + 6 mm standoff + 1.6 mm board + 6 mm LED height.
+  - Lens centres sit at panel x = 67.7 + 21·k mm for CH1–8, and 40.7 mm for PWR.
+- **Rear wall:** has an open-top window, 13 mm wide, at each of the 9 MSTB plugs (12 V IN + OUT1–8). The window bottoms sit just below the board's top surface, so the plugs pass through the wall and the pigtails leave straight out the back.
+- **Side walls:** each has vertical vent slots beside the regulator row, for 4–5 W of regulator heat. Print in PETG.
+
+Fit check with stand-ins for the tall parts, the toggles and their leads ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
+
+![Switched board in the tray, from the rear](switched-assembly.png)
+
+![Top view (front panel at the bottom)](switched-assembly-top.png)
+
+![Front: 8 toggles, 8 channel LEDs + PWR](switched-assembly-front.png)
+
+What the stand-ins show:
+
+- **Toggles:** the MTS-102 class body (8 × 13 × 10 mm) behind the panel sits about 24.5–37.5 mm up and reaches back about 16 mm with its lugs. That clears the JST headers (to about 20 mm high) and the fuses, which start about 23 mm behind the panel.
+- **Tallest parts:** the mini blade fuses reach about 26.7 mm and the R-78Bs about 27.6 mm above the tray's underside. That's just above the 26 mm wall, which is fine with no lid and well under 1U (44 mm).
+- **Stand-in sizes are datasheet-ish guesses.** Measure your toggles, fuse holders and Phoenix plugs before printing, and change `sw_toggle_z`, `sw_plug_w` and the LED height if they differ.
 
 ## Build
 
@@ -91,11 +108,11 @@ pcb/switched/build.sh
 
 It regenerates the KiCad files from `generate.py`, runs ERC and DRC (with schematic parity) and fails on any error, then writes Gerbers, the BOM, placement CSVs, the schematic PDF and renders to `pcb/switched/out/`. Edit `generate.py`, not the `.kicad_*` files.
 
-**Status (v0.1):** ERC 0 violations; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity issues. Not fabricated, not fit-checked, no tray model yet.
+**Status (v0.1):** ERC 0 violations; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity issues. The tray and panel render cleanly (manifold, no warnings). Not fabricated or printed yet, and the fit check uses stand-in parts.
 
 ## Open questions / next steps
 
-1. **Tray and panel:** add an OpenSCAD variant, then fit-check heights and LED alignment.
+1. **Test print:** print a thin strip of the front panel to check the toggle and LED holes against the real board on its standoffs.
 2. **Phoenix part numbers:** check them against the PCBWay/LCSC quote. The header is MSTBA 2,5/2-G-5,08 and the plug is MSTB 2,5/2-ST-5,08.
 3. **More current:** to run past 60 W, use a 12 V 10 A brick, a 7.5–10 A F1 and a wider bus, or split the bus into two fused halves.
 4. **Optional per-channel current sensing:** INA3221 ×3 on I²C, like the carrier v0.2 idea.

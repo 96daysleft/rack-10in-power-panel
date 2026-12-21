@@ -20,8 +20,13 @@
 //               front-panel jack, rocker and LED wire into the board's screw
 //               terminals; the tray has 4 standoffs instead of pockets
 //
-// expansion-panel.scad, six-panel.scad and six-pcb-panel.scad are wrappers that
-// include this file with role = "expansion" / "six" / "six-pcb".
+//   switched  Eight switched + fused channels on the board in pcb/switched/:
+//               a toggle and a status LED per channel on the front panel, the
+//               board on 4 standoffs, and rear-wall windows for the pluggable
+//               12 V input and 8 outputs (no rear jack, rocker or loose fuse)
+//
+// expansion-panel.scad, six-panel.scad, six-pcb-panel.scad and switched-panel.scad
+// are wrappers that include this file with role = "expansion" / "six" / "six-pcb" / "switched".
 //
 // Print with the tray floor on the bed (front panel stands up), PETG preferred.
 // All dimensions in mm. Measure your actual parts and adjust the parameters.
@@ -29,7 +34,7 @@
 $fn = 48;
 
 /* [Module] */
-role             = "main"; // [main, expansion, six, six-pcb]
+role             = "main"; // [main, expansion, six, six-pcb, switched]
 expansion_rocker = true;   // expansion only: local on/off switch for its Pis
 
 /* [Rack] */
@@ -100,16 +105,34 @@ standoff_d    = 7;
 standoff_hole = 4.0;  // M3 heat-set insert (use 2.5 to self-tap an M3 screw)
 vent_jack_gap = 4;    // keep vents this far from a front jack
 
+/* [Switched board] (role = "switched"; positions are KiCad mm from pcb/switched/generate.py) */
+sw_off      = [-93, -99.5];  // KiCad -> tray: board centred in the tray, front edge flush with the panel
+sw_size     = [196, 84];
+sw_holes    = [[103, 103], [293, 103], [103, 181.5], [293, 181.5]];
+sw_led_x    = concat([111.73], [for (k = [0 : 7]) 138.73 + 21 * k]); // PWR, then CH1-8 lens centres
+sw_led_h    = 6.0;           // LED lens centre above the board top (footprint Z = 6.0)
+sw_led_d    = 3.2;           // 3 mm LED
+sw_toggle_d = 6.4;           // MTS-101/102 mini toggle, 6 mm (M6) bushing
+sw_toggle_z = 31;            // toggle centre height; its body stays above the board's front parts
+sw_plug_x   = concat([113.54], [for (k = [0 : 7]) 133.54 + 21 * k]); // 12V IN, then OUT1-8 plug centres
+sw_plug_w   = 13;            // rear-wall window per MSTB plug (plug body ~10.2 wide)
+sw_vents_y  = [30, 70];      // side-wall vent band (tray y), beside the regulators
+
 is_main    = role == "main";
 is_six     = role == "six";
 is_six_pcb = role == "six-pcb";
+is_switched = role == "switched";
+board_top  = floor_t + standoff_h + 1.6;          // top of a board on the standoffs
+function sw_t(p) = [p[0] + sw_off[0], p[1] + sw_off[1]];  // switched board KiCad -> tray
+board_holes = is_six_pcb ? pcb6_holes : is_switched ? [for (h = sw_holes) sw_t(h)] : [];
 has_input  = is_main || is_six || is_six_pcb;  // DC jack, rocker (and a fuse: loose or on the board)
 buck_pos   = is_six ? [for (y = buck6_y, x = buck6_x) [x, y]]
-           : is_six_pcb ? [] : [for (x = buck_x) [x, buck_y]];
-wagos      = is_six ? wago6_pos : is_six_pcb ? [] : [wago_pos];  // all 221-415
+           : is_six_pcb || is_switched ? [] : [for (x = buck_x) [x, buck_y]];
+wagos      = is_six ? wago6_pos : is_six_pcb || is_switched ? [] : [wago_pos];  // all 221-415
 tray_x0 = (panel_w - tray_w) / 2;
 notch_x = is_main ? concat([link_x, gs308_x], buck_x)
         : is_six || is_six_pcb ? concat([gs308_x], pi6_notch_x)
+        : is_switched ? []           // rear windows instead, see sw_plug_x
         :           concat([in_x], buck_x);
 
 // ---------- front panel ----------
@@ -121,16 +144,24 @@ module panel_2d() {
             translate([x, z])
                 hull() for (dx = [-(slot_l - slot_w) / 2, (slot_l - slot_w) / 2])
                     translate([dx, 0]) circle(d = slot_w);
+        // switched board: per-channel status LED, with its toggle above it
+        if (is_switched) {
+            for (i = [0 : len(sw_led_x) - 1]) {
+                x = sw_t([sw_led_x[i], 0])[0] + tray_x0;
+                translate([x, board_top + sw_led_h]) circle(d = sw_led_d);
+                if (i > 0) translate([x, sw_toggle_z]) circle(d = sw_toggle_d);  // no toggle for PWR
+            }
+        }
         // rocker switch
-        if (has_input || expansion_rocker)
+        if (!is_switched && (has_input || expansion_rocker))
             translate([rocker_x - rocker[0] / 2, panel_h / 2 - rocker[1] / 2]) square(rocker);
         // power LED
-        if (led_d > 0) translate([led_x, panel_h / 2]) circle(d = led_d);
+        if (led_d > 0 && !is_switched) translate([led_x, panel_h / 2]) circle(d = led_d);
         // DC input jack (front option)
         if (has_input && jack_side == "front") translate([jack_front_x, panel_h / 2]) circle(d = jack_d);
         // vents
         front_jack = has_input && jack_side == "front";
-        for (x = [vent_x0 : vent_pitch : vent_x1 - vent_w])
+        if (!is_switched) for (x = [vent_x0 : vent_pitch : vent_x1 - vent_w])
             if (!(front_jack && abs(x + vent_w / 2 - jack_front_x) < jack_d / 2 + vent_w / 2 + vent_jack_gap))
                 translate([x, (panel_h - vent_h) / 2]) square([vent_w, vent_h]);
     }
@@ -173,14 +204,23 @@ module tray() {
             for (b = buck_pos) translate([b[0], b[1], 0]) pocket(buck_in);
             for (w = wagos) translate([w[0], w[1], 0]) pocket(wago_in);
             if (is_main) translate([wago2_pos[0], wago2_pos[1], 0]) pocket(wago2_in);
-            if (is_six_pcb) for (h = pcb6_holes) translate([h[0], h[1], 0]) cylinder(d = standoff_d, h = floor_t + standoff_h);
+            for (h = board_holes) translate([h[0], h[1], 0]) cylinder(d = standoff_d, h = floor_t + standoff_h);
         }
-        if (is_six_pcb)  // heat-set insert holes (blind, from the top)
-            for (h = pcb6_holes) translate([h[0], h[1], 1]) cylinder(d = standoff_hole, h = floor_t + standoff_h);
+        // heat-set insert holes (blind, from the top)
+            for (h = board_holes) translate([h[0], h[1], 1]) cylinder(d = standoff_hole, h = floor_t + standoff_h);
         // cable exit notches (open from the top)
         for (x = notch_x)
             translate([x - notch_w / 2, tray_d - wall_t - 1, wall_h - notch_depth])
                 cube([notch_w, wall_t + 2, notch_depth + 1]);
+        if (is_switched) {
+            // rear windows: each MSTB plug pushes in through the wall, open from the top
+            for (x = sw_plug_x)
+                translate([sw_t([x, 0])[0] - sw_plug_w / 2, tray_d - wall_t - 1, board_top - 0.5])
+                    cube([sw_plug_w, wall_t + 2, wall_h]);
+            // vertical vent slots in both side walls, beside the regulator row
+            for (wx = [-1, tray_w - wall_t - 1], y = [sw_vents_y[0] : 6 : sw_vents_y[1]])
+                translate([wx, y, floor_t + 4]) cube([wall_t + 2, 3, wall_h - floor_t - 8]);
+        }
         // zip-tie slots
         for (b = buck_pos) zip_pair(b, buck_in);
         for (w = wagos) zip_pair(w, wago_in);
@@ -194,7 +234,7 @@ module tray() {
         if (is_main) {
             zip_pair(wago2_pos, wago2_in);
             relief_pair(link_x);
-        } else if (!is_six && !is_six_pcb) {
+        } else if (role == "expansion") {
             relief_pair(in_x);
         }
     }
