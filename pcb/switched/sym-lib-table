@@ -1,5 +1,6 @@
 (sym_lib_table
   (version 7)
+  (lib (name "Connector")(type "KiCad")(uri "/usr/share/kicad/symbols/Connector.kicad_sym")(options "")(descr ""))
   (lib (name "Connector_Generic")(type "KiCad")(uri "/usr/share/kicad/symbols/Connector_Generic.kicad_sym")(options "")(descr ""))
   (lib (name "Converter_DCDC")(type "KiCad")(uri "/usr/share/kicad/symbols/Converter_DCDC.kicad_sym")(options "")(descr ""))
   (lib (name "Device")(type "KiCad")(uri "/usr/share/kicad/symbols/Device.kicad_sym")(options "")(descr ""))

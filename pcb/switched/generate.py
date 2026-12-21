@@ -5,7 +5,7 @@ Single source of truth: PARTS (symbol, footprint, placement), NETS and ROUTES be
 Writes switched.kicad_sch, .kicad_pcb and .kicad_pro next to this file.
 
 Signal chain (see ../../docs/switched-board.md):
-  12 V IN (pluggable) -> main fuse -> TVS -> +12 V bus
+  12 V IN (5.5x2.1 barrel jack J18, or the pluggable J1 beside it) -> main fuse -> TVS -> +12 V bus
   per channel: blade fuse -> panel switch (JST-XH lead) -> 78xx-footprint buck
                -> output LED -> pluggable output (pigtail plugs in)
 
@@ -44,6 +44,7 @@ PLUG = "Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Ho
 JST = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
 REG = "Converter_DCDC:Converter_DCDC_RECOM_R-78B-2.0_THT"
 HOLE = "MountingHole:MountingHole_3.2mm_M3"
+JACK = "Connector_BarrelJack:BarrelJack_CUI_PJ-063AH_Horizontal"
 T2 = "Connector_Generic:Conn_01x02"
 
 MPN_PLUG = "Phoenix Contact 1757242 (MSTBA 2,5/2-G-5,08) header; mating plug 1757019 (MSTB 2,5/2-ST-5,08)"
@@ -59,7 +60,9 @@ MPN_LED = "any 3 mm green LED (or Dialight 551-0207F right-angle housing)"
 # --------------------------------------------------------------------------
 PARTS = {
     # Input section, left of the channels
-    "J1": (T2, "12V IN (1=+ 2=-)", PLUG, (111, OUT_Y, 0), (20, 20)),
+    "J1": (T2, "12V IN (1=+ 2=-)", PLUG, (117, OUT_Y, 0), (20, 20)),
+    # Barrel jack in parallel with J1, opening flush with the rear edge (brick plugs straight in)
+    "J18": ("Connector:Barrel_Jack_MountingPin", "DC 12V 5.5x2.1", JACK, (106.6, 171.4, 0), (20, 45)),
     "F1": ("Device:Fuse", "5A mini blade", FUSE, (111, 150, 0), (45, 20)),
     "D10": ("Device:D_Zener", "SMCJ15A (TVS)", "Diode_SMD:D_SMC", (114.5, 140, 180), (70, 20)),
     "C17": ("Device:C_Polarized", "470uF 25V", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", (104, 126, 0), (90, 20)),
@@ -67,13 +70,14 @@ PARTS = {
     "D1": ("Device:LED", "PWR green", LED_RA, (113, LED_Y, 180), (130, 20)),
     "H1": ("Mechanical:MountingHole", "M3", HOLE, (103, 103, 0), (20, 178)),
     "H2": ("Mechanical:MountingHole", "M3", HOLE, (293, 103, 0), (35, 178)),
-    "H3": ("Mechanical:MountingHole", "M3", HOLE, (103, 181.5, 0), (50, 178)),
+    "H3": ("Mechanical:MountingHole", "M3", HOLE, (103, 165, 0), (50, 178)),  # moved up: the jack takes the corner
     "H4": ("Mechanical:MountingHole", "M3", HOLE, (293, 181.5, 0), (65, 178)),
     "#FLG01": ("power:PWR_FLAG", "PWR_FLAG", None, None, (85, 178)),
     "#FLG02": ("power:PWR_FLAG", "PWR_FLAG", None, None, (100, 178)),
 }
 MPN = {
     "J1": MPN_PLUG,
+    "J18": "CUI PJ-063AH (5.5 x 2.0 mm pin, 8 A 24 V; takes standard 5.5 x 2.1 brick plugs)",
     "F1": MPN_FUSE + " (+ 5 A mini blade fuse, e.g. Littelfuse 0297005)",
     "D10": "Littelfuse SMCJ15A (unidirectional TVS, 15 V standoff)",
     "C17": "Panasonic EEU-FR1E471 or equiv. (470uF 25V radial 10 mm, 5 mm pitch)",
@@ -84,15 +88,16 @@ OPTIONAL = set()
 NO_CONNECT = []
 NO_BOM = {"H1", "H2", "H3", "H4"}
 NETS = {
-    "VIN": [("J1", "1"), ("F1", "1")],
+    "VIN": [("J1", "1"), ("J18", "1"), ("F1", "1")],
     "+12V": [("F1", "2"), ("D10", "1"), ("C17", "1"), ("R1", "2"), ("#FLG02", "1")],
     "PWR_LED": [("R1", "1"), ("D1", "2")],
-    "GND": [("J1", "2"), ("D10", "2"), ("C17", "2"), ("D1", "1"), ("#FLG01", "1")],
+    "GND": [("J1", "2"), ("J18", "2"), ("J18", "MP"), ("D10", "2"), ("C17", "2"), ("D1", "1"), ("#FLG01", "1")],
 }
 
 W12, WCH, WS = 2.5, 1.0, 0.5
 ROUTES = [
-    ("VIN", W12, [("pad", "J1", "1"), (111, 153.4)]),
+    ("VIN", W12, [("pad", "J1", "1"), (117, 167), (111, 167), (111, 153.4)]),
+    ("VIN", W12, [("pad", "J18", "1"), (111, 167)]),
     ("VIN", W12, [(111, 150), (111, 153.4)]),                 # fuse clip: join its two pads
     ("+12V", W12, [(120.92, 150), (120.92, 153.4)]),          # fuse clip: join its two pads
     ("+12V", W12, [(120.92, 150), (120.92, BUS_Y)]),          # main fuse up to the bus
@@ -104,7 +109,8 @@ ROUTES = [
 ]
 SILK = [  # (text, x, y, size_mm)
     ("switched v0.1", 112, 162, 1.0),
-    ("+ 12V IN -", 113.5, 168.5, 1.0),
+    ("+ 12V IN -", 119.54, 168.5, 1.0),
+    ("DC IN", 106.6, 168.2, 0.9),
     ("MAIN 5A", 104.5, 151.7, 0.9),
     ("PWR", 117.5, 106, 0.9),
 ]

@@ -22,8 +22,8 @@
 //
 //   switched  Eight switched + fused channels on the board in pcb/switched/:
 //               a toggle and a status LED per channel on the front panel, the
-//               board on 4 standoffs, and rear-wall windows for the pluggable
-//               12 V input and 8 outputs (no rear jack, rocker or loose fuse)
+//               board on 4 standoffs, and rear-wall windows for the barrel jack,
+//               the pluggable 12 V input and the 8 outputs (no rear jack, rocker or loose fuse)
 //
 // expansion-panel.scad, six-panel.scad, six-pcb-panel.scad and switched-panel.scad
 // are wrappers that include this file with role = "expansion" / "six" / "six-pcb" / "switched".
@@ -108,13 +108,13 @@ vent_jack_gap = 4;    // keep vents this far from a front jack
 /* [Switched board] (role = "switched"; positions are KiCad mm from pcb/switched/generate.py) */
 sw_off      = [-93, -99.5];  // KiCad -> tray: board centred in the tray, front edge flush with the panel
 sw_size     = [196, 84];
-sw_holes    = [[103, 103], [293, 103], [103, 181.5], [293, 181.5]];
+sw_holes    = [[103, 103], [293, 103], [103, 165], [293, 181.5]];  // H3 sits forward of the DC jack
 sw_led_x    = concat([111.73], [for (k = [0 : 7]) 138.73 + 21 * k]); // PWR, then CH1-8 lens centres
 sw_led_h    = 6.0;           // LED lens centre above the board top (footprint Z = 6.0)
 sw_led_d    = 3.2;           // 3 mm LED
 sw_toggle_d = 6.4;           // MTS-101/102 mini toggle, 6 mm (M6) bushing
 sw_toggle_z = 31;            // toggle centre height; its body stays above the board's front parts
-sw_plug_x   = concat([113.54], [for (k = [0 : 7]) 133.54 + 21 * k]); // 12V IN, then OUT1-8 plug centres
+sw_plug_x   = concat([106.6, 119.54], [for (k = [0 : 7]) 133.54 + 21 * k]); // DC jack, 12V IN plug, then OUT1-8
 sw_plug_w   = 13;            // rear-wall window per MSTB plug (plug body ~10.2 wide)
 sw_vents_y  = [30, 70];      // side-wall vent band (tray y), beside the regulators
 

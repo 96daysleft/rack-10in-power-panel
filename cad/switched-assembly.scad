@@ -55,7 +55,13 @@ module board() {
     fuse(107.67, 148.03);                                       // F1 main fuse
     at([106.5, 126]) color([0.1, 0.2, 0.6]) cylinder(d = 10, h = 16);   // C17 470 uF
     at([109.5, 137.5]) color([0.2, 0.2, 0.2]) cube([10, 5, 2.5]);       // D10 TVS
-    plug(111);
+    plug(117);                                                          // J1, pluggable 12 V IN
+    // J18 barrel jack (CUI PJ-063AH) with the brick's plug in it, opening at the rear edge
+    at([106.6 - 4.5, 171.4 - 1.5]) color([0.15, 0.15, 0.15]) cube([9, 14.1, 11]);
+    at([106.6, 184], top + 6.5) rotate([-90, 0, 0]) {
+        color([0.1, 0.1, 0.1]) cylinder(d = 9.5, h = 16);                // plug overmould
+        color([0.1, 0.1, 0.1]) translate([0, 0, 16]) cylinder(d = 4, h = 12); // brick cable
+    }
     led(sw_led_x[0]);
     for (k = [0 : NCH - 1]) {
         fuse(x0(k) + 1.74, 122.63);

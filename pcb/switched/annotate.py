@@ -22,8 +22,9 @@ LEFT = [
     ("PWR LED", (111.7, 104.5), 101),
     ("Bulk cap 470 µF", (106.5, 126), 120),
     ("TVS: surges, and blows the\nmain fuse if wired backwards", (114.5, 140), 137),
-    ("Main fuse 5 A", (116, 151.7), 154),
-    ("12 V IN (pluggable)", (113.5, 179), 177),
+    ("Main fuse 5 A", (116, 151.7), 152),
+    ("DC jack 5.5×2.1: the brick\nplugs straight in", (106.6, 178), 166),
+    ("or 12 V IN plug (wired lead)", (119.5, 179), 181),
 ]
 X8 = 125 + 21 * 7
 RIGHT = [

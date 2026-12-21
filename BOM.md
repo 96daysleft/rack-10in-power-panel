@@ -115,7 +115,8 @@ References match `pcb/switched/switched.kicad_sch`. `pcb/switched/build.sh` also
 | F2–F9 | 8 | Keystone 3568 mini blade holder + **2 A** mini blade fuse (1 A on a 12 V bypass channel) | THT |
 | J1, J10–J17 | 9 | Phoenix MSTBA 2,5/2-G-5,08 header (1757242) **+ mating MSTB 2,5/2-ST-5,08 plug (1757019)** | THT |
 | J2–J9 | 8 | JST B2B-XH-A (switch leads) | THT |
+| J18 | 1 | CUI PJ-063AH barrel jack, 5.5 × 2.0 mm, 8 A (takes 5.5×2.1 brick plugs) | THT |
 
-**Off-board:** 8 × SPST mini toggles rated ≥ 3 A DC (MTS-101/102 class) on 2-wire JST-XH leads, 12 V brick pigtail into the J1 plug, device pigtails into the output plugs, 4 × M3 × 6 screws + 4 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`, PETG).
+**Off-board:** 8 × SPST mini toggles rated ≥ 3 A DC (MTS-101/102 class) on 2-wire JST-XH leads, 12 V brick plugged into the J18 barrel jack (or a lead into the J1 plug), device pigtails into the output plugs, 4 × M3 × 6 screws + 4 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`, PETG).
 
 **Rough cost:** about $80–120 in parts (the eight R-78Bs and nine Phoenix header/plug pairs are most of it) plus board and assembly. Get a quote for 5.

@@ -107,7 +107,7 @@ It runs ERC and DRC with schematic parity (the build fails on any error and list
 
 ### Switched board (8 channels, draft v0.1)
 
-An 8-channel board where every channel has its own **fuse → front-panel switch → regulator → LED → pluggable output**. Pigtails screw into Phoenix MSTB plugs on the bench, then push onto the board. Regulators sit on a 7805-pinout footprint, so you can socket them and swap voltages, or bridge one for 12 V passthrough to the GS308.
+An 8-channel board where every channel has its own **fuse → front-panel switch → regulator → LED → pluggable output**. Pigtails screw into Phoenix MSTB plugs on the bench, then push onto the board. Regulators sit on a 7805-pinout footprint, so you can socket them and swap voltages, or bridge one for 12 V passthrough to the GS308. The 12 V brick plugs straight into a barrel jack on the board's rear edge.
 
 ![Switched board](docs/switched-annotated.png)
 

@@ -19,7 +19,7 @@ Schematic: [`switched-schematic.pdf`](switched-schematic.pdf). Everything is gen
 ## Signal chain
 
 ```
-12V IN (MSTB plug) ─► F1 main fuse 5A ─► TVS SMCJ15A + 470µF ─► +12V bus ─► PWR LED
+DC jack or 12V IN plug ─► F1 main fuse 5A ─► TVS SMCJ15A + 470µF ─► +12V bus ─► PWR LED
                                                                    │
         ┌──────────────────────── per channel (×8) ────────────────┘
         ▼
@@ -40,7 +40,7 @@ Why this order:
 | Size | 196 × 84 mm, 2-layer, **2 oz copper** recommended (the bus carries up to 5 A) |
 | Front edge | 9 right-angle 3 mm LEDs (PWR + CH1–8), 8 JST-XH switch headers |
 | Middle | 8 blade fuses, the +12 V bus (2.5 mm trace), 8 regulators with input and output caps |
-| Rear edge | `12V IN` + `OUT1`–`OUT8`, Phoenix MSTBA 5.08 mm headers, plugs entering from the rear |
+| Rear edge | `DC IN` 5.5×2.1 barrel jack, `12V IN` + `OUT1`–`OUT8` Phoenix MSTBA 5.08 mm headers, all entering from the rear |
 | GND | Solid B.Cu pour |
 | Mounting | 4 × M3 at the corners (3 mm in from each edge) |
 
@@ -67,7 +67,9 @@ Each channel's switch is **off-board**: a panel-mount SPST mini toggle (MTS-101/
 
 ### Input
 
-- **J1 `12V IN`:** MSTBA header with pin 1 = **+**, pin 2 = **−**. Wire the brick's pigtail (or a lead from a panel DC jack) into the MSTB plug.
+- **J18 `DC IN`:** a CUI PJ-063AH barrel jack (2.0 mm pin, rated 8 A at 24 V) in the rear-left corner, with its opening flush with the rear edge. A standard 5.5×2.1 brick plug (Mean Well GST60A12-P1J) goes straight in, **centre-positive**.
+- **J1 `12V IN`:** an MSTBA header right beside the jack, **in parallel** with it. Pin 1 = **+**, pin 2 = **−**. Use it for a wired lead instead of the jack, such as a bigger supply or a bus from another panel.
+- **Use one input at a time.** The two inputs are joined on the board, so two supplies would fight each other.
 - **F1:** a 5 A mini blade fuse, sized to the 60 W brick. With a bigger brick, raise it to no more than 7.5 A on 2 oz copper.
 - **D10, SMCJ15A TVS:** clamps spikes. It is unidirectional, so a reversed input makes it conduct hard and **F1 blows**. That gives you reverse-polarity protection without a series diode drop. Replace F1 after a reversal, and check D10 if it keeps blowing.
 - **C17, 470 µF 25 V:** bulk capacitance for the bus.
@@ -93,7 +95,7 @@ The regulators can deliver more than the brick can supply (8 × 10 W). **The bri
 - **Front panel:** has a 3.2 mm hole per channel LED with a 6.4 mm toggle hole above it (`sw_toggle_z` = 31 mm), and a PWR LED hole on the left. There's no rocker, DC jack or vents; input power comes in at the rear.
   - LED holes are 16.1 mm above the tray's underside: 2.5 mm floor + 6 mm standoff + 1.6 mm board + 6 mm LED height.
   - Lens centres sit at panel x = 67.7 + 21·k mm for CH1–8, and 40.7 mm for PWR.
-- **Rear wall:** has an open-top window, 13 mm wide, at each of the 9 MSTB plugs (12 V IN + OUT1–8). The window bottoms sit just below the board's top surface, so the plugs pass through the wall and the pigtails leave straight out the back.
+- **Rear wall:** has an open-top window, 13 mm wide, at the barrel jack and each of the 9 MSTB plugs (12 V IN + OUT1–8). The jack and 12 V IN windows merge into one. The window bottoms sit just below the board's top surface, so the brick plug and the plugs pass through the wall and their cables leave straight out the back.
 - **Side walls:** each has vertical vent slots beside the regulator row, for 4–5 W of regulator heat. Print in PETG.
 
 Fit check with stand-ins for the tall parts, the toggles and their leads ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
