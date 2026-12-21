@@ -95,3 +95,27 @@ References match `pcb/six-carrier.kicad_sch`. `pcb/build.sh` also writes this li
 **Off-board:** a pre-wired 5.5×2.1 panel-mount jack (front panel), the rocker with 2 leads, a 5 mm LED with 2 leads, the GS308 barrel pigtail, six micro-USB pigtails, 4 × M3 × 6 screws and 4 × M3 heat-set inserts for the standoffs, and the printed panel + tray (`cad/six-pcb-panel.scad`).
 
 **Rough cost:** about $60–90 in parts per board (the six R-78Bs are most of it) plus PCBWay's board and assembly charges. Get their quote for a run of 5.
+
+## Switched board (8 channels, draft v0.1)
+
+References match `pcb/switched/switched.kicad_sch`. `pcb/switched/build.sh` also writes this list as `pcb/switched/out/switched-bom.csv`. See [`docs/switched-board.md`](docs/switched-board.md) for the design notes.
+
+| Ref | Qty | Part | Footprint |
+|---|---|---|---|
+| — | 1 | PCB 196 × 84 mm, 2-layer, 2 oz copper | — |
+| U1–U8 | 8 | RECOM R-78B5.0-2.0, or any 7805-pinout buck (TSR 2-2450, K7805-2000R3). Optionally socketed in a 3-pin female header | SIP-3 THT |
+| C1–C8 | 8 | 10 µF 25 V X7R (regulator input) | 1206 |
+| C9–C16 | 8 | 22 µF **25 V** X5R (regulator output; 25 V so 12 V bypass is safe) | 1206 |
+| C17 | 1 | 470 µF 25 V electrolytic, 10 mm, 5 mm pitch | Radial THT |
+| D1–D9 | 9 | 3 mm green LED, right-angle (D1 = PWR) | THT, horizontal |
+| D10 | 1 | SMCJ15A unidirectional TVS (also blows F1 on reverse polarity) | SMC |
+| R1 | 1 | 2.2 kΩ (PWR LED) | 0805 |
+| R2–R9 | 8 | 1 kΩ (channel LEDs) | 0805 |
+| F1 | 1 | Keystone 3568 mini blade holder + **5 A** mini blade fuse | THT |
+| F2–F9 | 8 | Keystone 3568 mini blade holder + **2 A** mini blade fuse (1 A on a 12 V bypass channel) | THT |
+| J1, J10–J17 | 9 | Phoenix MSTBA 2,5/2-G-5,08 header (1757242) **+ mating MSTB 2,5/2-ST-5,08 plug (1757019)** | THT |
+| J2–J9 | 8 | JST B2B-XH-A (switch leads) | THT |
+
+**Off-board:** 8 × SPST mini toggles rated ≥ 3 A DC (MTS-101/102 class) on 2-wire JST-XH leads, 12 V brick pigtail into the J1 plug, device pigtails into the output plugs, 4 × M3 standoffs. The tray and panel model is not done yet.
+
+**Rough cost:** about $80–120 in parts (the eight R-78Bs and nine Phoenix header/plug pairs are most of it) plus board and assembly. Get a quote for 5.

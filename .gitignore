@@ -10,3 +10,4 @@ pcb/out/
 fp-info-cache
 _autosave-*
 *.kicad_prl
+pcb/switched/out/

@@ -1,0 +1,462 @@
+#!/usr/bin/env python3
+"""Generate the switched eight-channel power board (schematic + PCB) from one netlist.
+
+Single source of truth: PARTS (symbol, footprint, placement), NETS and ROUTES below.
+Writes switched.kicad_sch, .kicad_pcb and .kicad_pro next to this file.
+
+Signal chain (see ../../docs/switched-board.md):
+  12 V IN (pluggable) -> main fuse -> TVS -> +12 V bus
+  per channel: blade fuse -> panel switch (JST-XH lead) -> 78xx-footprint buck
+               -> output LED -> pluggable output (pigtail plugs in)
+
+Run via build.sh (it clears the desktop app's environment and runs ERC/DRC).
+Requires KiCad 8+ (pcbnew Python module, stock libraries).
+"""
+import json
+import math
+import os
+import uuid
+
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+NAME = "switched"
+TITLE, REV = "Rack power board, eight switched + fused channels", "0.1"
+SYM_DIR = os.environ.get("KICAD_SYMBOL_DIR", "/usr/share/kicad/symbols")
+FP_DIR = os.environ.get("KICAD_FOOTPRINT_DIR", "/usr/share/kicad/footprints")
+
+# Board outline (KiCad page coords, mm). Front edge (toward the panel) is y = 100.
+BX0, BY0, BW, BH = 100.0, 100.0, 196.0, 84.0
+NCH = 8                 # channels
+CH_X0, CH_P = 125.0, 21.0  # first channel's left edge, channel pitch
+BUS_Y = 133.0           # +12 V bus (F.Cu)
+LED_Y = 112.5           # right-angle LED pin row (lens reaches the front edge)
+SW_Y = 108.0            # switch header pin row
+FUSE_Y = 128.0          # channel fuse (pad row nearest the bus)
+CAP_Y = 141.0
+REG_Y = 145.0           # regulator pin row
+OUT_Y = 173.0           # rear pluggable output pin row
+
+R0805, C1206 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_1206_3216Metric"
+LED_RA = "LED_THT:LED_D3.0mm_Horizontal_O6.35mm_Z6.0mm"
+FUSE = "Fuse:Fuseholder_Blade_Mini_Keystone_3568"
+PLUG = "Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Horizontal"
+JST = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
+REG = "Converter_DCDC:Converter_DCDC_RECOM_R-78B-2.0_THT"
+HOLE = "MountingHole:MountingHole_3.2mm_M3"
+T2 = "Connector_Generic:Conn_01x02"
+
+MPN_PLUG = "Phoenix Contact 1757242 (MSTBA 2,5/2-G-5,08) header; mating plug 1757019 (MSTB 2,5/2-ST-5,08)"
+MPN_FUSE = "Keystone 3568 mini blade fuse holder"
+MPN_JST = "JST B2B-XH-A (mates XHP-2 + SXH-001T-P0.6 or a pre-crimped XH lead)"
+MPN_CIN = "Murata GRM31CR71E106KA12L or equiv. (10uF 25V X7R 1206)"
+MPN_COUT = "Murata GRM31CR61E226KE15L or equiv. (22uF 25V X5R 1206; 25 V so the 12 V bypass is safe)"
+MPN_R1K = "any 1k 1% 0805 thick film"
+MPN_LED = "any 3 mm green LED (or Dialight 551-0207F right-angle housing)"
+
+# --------------------------------------------------------------------------
+# Parts: ref -> (symbol, value, footprint, (x, y, rot_deg), schematic (x, y))
+# --------------------------------------------------------------------------
+PARTS = {
+    # Input section, left of the channels
+    "J1": (T2, "12V IN (1=+ 2=-)", PLUG, (111, OUT_Y, 0), (20, 20)),
+    "F1": ("Device:Fuse", "5A mini blade", FUSE, (111, 150, 0), (45, 20)),
+    "D10": ("Device:D_Zener", "SMCJ15A (TVS)", "Diode_SMD:D_SMC", (114.5, 140, 180), (70, 20)),
+    "C17": ("Device:C_Polarized", "470uF 25V", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", (104, 126, 0), (90, 20)),
+    "R1": ("Device:R", "2k2", R0805, (111.5, 117.5, 0), (110, 20)),
+    "D1": ("Device:LED", "PWR green", LED_RA, (113, LED_Y, 180), (130, 20)),
+    "H1": ("Mechanical:MountingHole", "M3", HOLE, (103, 103, 0), (20, 178)),
+    "H2": ("Mechanical:MountingHole", "M3", HOLE, (293, 103, 0), (35, 178)),
+    "H3": ("Mechanical:MountingHole", "M3", HOLE, (103, 181.5, 0), (50, 178)),
+    "H4": ("Mechanical:MountingHole", "M3", HOLE, (293, 181.5, 0), (65, 178)),
+    "#FLG01": ("power:PWR_FLAG", "PWR_FLAG", None, None, (85, 178)),
+    "#FLG02": ("power:PWR_FLAG", "PWR_FLAG", None, None, (100, 178)),
+}
+MPN = {
+    "J1": MPN_PLUG,
+    "F1": MPN_FUSE + " (+ 5 A mini blade fuse, e.g. Littelfuse 0297005)",
+    "D10": "Littelfuse SMCJ15A (unidirectional TVS, 15 V standoff)",
+    "C17": "Panasonic EEU-FR1E471 or equiv. (470uF 25V radial 10 mm, 5 mm pitch)",
+    "R1": "any 2.2k 1% 0805 thick film",
+    "D1": MPN_LED,
+}
+OPTIONAL = set()
+NO_CONNECT = []
+NO_BOM = {"H1", "H2", "H3", "H4"}
+NETS = {
+    "VIN": [("J1", "1"), ("F1", "1")],
+    "+12V": [("F1", "2"), ("D10", "1"), ("C17", "1"), ("R1", "2"), ("#FLG02", "1")],
+    "PWR_LED": [("R1", "1"), ("D1", "2")],
+    "GND": [("J1", "2"), ("D10", "2"), ("C17", "2"), ("D1", "1"), ("#FLG01", "1")],
+}
+
+W12, WCH, WS = 2.5, 1.0, 0.5
+ROUTES = [
+    ("VIN", W12, [("pad", "J1", "1"), (111, 153.4)]),
+    ("VIN", W12, [(111, 150), (111, 153.4)]),                 # fuse clip: join its two pads
+    ("+12V", W12, [(120.92, 150), (120.92, 153.4)]),          # fuse clip: join its two pads
+    ("+12V", W12, [(120.92, 150), (120.92, BUS_Y)]),          # main fuse up to the bus
+    ("+12V", W12, [("pad", "C17", "1"), (104, BUS_Y), (CH_X0 + CH_P * (NCH - 1) + 15, BUS_Y)]),
+    ("+12V", W12, [("pad", "D10", "1"), (120.92, 140)]),
+    ("GND", WS, [("pad", "D10", "2"), ("via", 108.3, 140)]),
+    ("+12V", WS, [("pad", "R1", "2"), (117, 122), (117, BUS_Y)]),
+    ("PWR_LED", WS, [("pad", "R1", "1"), (110.46, 116), ("pad", "D1", "2")]),
+]
+SILK = [  # (text, x, y, size_mm)
+    ("switched v0.1", 112, 162, 1.0),
+    ("+ 12V IN -", 113.5, 168.5, 1.0),
+    ("MAIN 5A", 104.5, 151.7, 0.9),
+    ("PWR", 117.5, 106, 0.9),
+]
+
+# Eight identical channels: fuse -> switch header -> regulator -> LED -> pluggable output
+for k in range(NCH):
+    n = k + 1
+    x0 = CH_X0 + CH_P * k
+    f, jsw, u, cin, cout, r, d, jo, flg = (f"F{1 + n}", f"J{1 + n}", f"U{n}", f"C{n}", f"C{8 + n}",
+                                         f"R{1 + n}", f"D{1 + n}", f"J{9 + n}", f"#FLG{10 + n}")
+    sx = 40 + 28 * k
+    PARTS[f] = ("Device:Fuse", "2A mini blade", FUSE, (x0 + 15, FUSE_Y, 180), (sx, 50))
+    PARTS[jsw] = (T2, f"SW{n} (panel switch)", JST, (x0 + 5.08, SW_Y, 0), (sx, 70))
+    PARTS[u] = ("Converter_DCDC:R-78B1.2-2.0", "R-78B5.0-2.0", REG, (x0 + 7.58, REG_Y, 0), (sx, 95))
+    PARTS[cin] = ("Device:C", "10uF 25V X7R", C1206, (x0 + 4.5, CAP_Y, 0), (sx - 8, 115))
+    PARTS[cout] = ("Device:C", "22uF 25V X5R", C1206, (x0 + 16.5, CAP_Y, 0), (sx + 8, 115))
+    PARTS[r] = ("Device:R", "1k", R0805, (x0 + 12.5, 117.5, 0), (sx, 132))
+    PARTS[d] = ("Device:LED", "green", LED_RA, (x0 + 15, LED_Y, 180), (sx, 148))
+    PARTS[jo] = (T2, f"OUT{n} (1=+ 2=-)", PLUG, (x0 + 6, OUT_Y, 0), (sx, 165))
+    PARTS[flg] = ("power:PWR_FLAG", "PWR_FLAG", None, None, (sx + 10, 80))
+    MPN[f] = MPN_FUSE + " (+ 2 A mini blade fuse, e.g. Littelfuse 0297002)"
+    MPN[jsw], MPN[u], MPN[jo] = MPN_JST, "RECOM R-78B5.0-2.0 (or any 78xx-pinout buck, see docs)", MPN_PLUG
+    MPN[cin], MPN[cout], MPN[r], MPN[d] = MPN_CIN, MPN_COUT, MPN_R1K, MPN_LED
+    NETS["+12V"] += [(f, "1")]
+    NETS[f"FUSED{n}"] = [(f, "2"), (jsw, "1")]
+    NETS[f"VSW{n}"] = [(jsw, "2"), (u, "1"), (cin, "2"), (flg, "1")]
+    NETS[f"OUT{n}"] = [(u, "3"), (cout, "1"), (r, "1"), (jo, "1")]
+    NETS[f"LED{n}"] = [(r, "2"), (d, "2")]
+    NETS["GND"] += [(u, "2"), (cin, "1"), (cout, "2"), (d, "1"), (jo, "2")]
+
+    ROUTES += [
+        # bus -> fuse; fuse clips are two pads each, join them
+        ("+12V", WCH, [(x0 + 15, BUS_Y), ("pad", f, "1")]),
+        ("+12V", WCH, [(x0 + 15, FUSE_Y), (x0 + 15, FUSE_Y - 3.4)]),
+        (f"FUSED{n}", WCH, [(x0 + 5.08, FUSE_Y), (x0 + 5.08, FUSE_Y - 3.4)]),
+        # fused 12 V forward to the switch header ...
+        (f"FUSED{n}", WCH, [(x0 + 5.08, FUSE_Y - 3.4), ("pad", jsw, "1")]),
+        # ... and the switched 12 V back under the fuse and bus on B.Cu
+        (f"VSW{n}", WCH, [("pad", jsw, "2"), ("via", x0 + 7.58, 137)], "B"),
+        (f"VSW{n}", WCH, [(x0 + 7.58, 137), ("pad", u, "1")]),
+        (f"VSW{n}", WCH, [("pad", cin, "2"), (x0 + 7.58, CAP_Y)]),
+        ("GND", WS, [("pad", cin, "1"), ("via", x0 + 1.3, CAP_Y)]),
+        # regulator output: cap, LED feed (B.Cu, forward to the LED), rear terminal
+        (f"OUT{n}", WCH, [("pad", u, "3"), (x0 + 15.02, REG_Y), ("pad", cout, "1")]),
+        ("GND", WS, [("pad", cout, "2"), ("via", x0 + 19.7, CAP_Y)]),
+        (f"OUT{n}", WS, [("pad", u, "3"), (x0 + 11.5, CAP_Y), ("via", x0 + 11.5, 120)], "B"),
+        (f"OUT{n}", WS, [(x0 + 11.5, 120), ("pad", r, "1")]),
+        (f"LED{n}", WS, [("pad", r, "2"), (x0 + 12.46, 116), ("pad", d, "2")]),
+        (f"OUT{n}", 1.5, [("pad", u, "3"), (x0 + 12.66, 158), (x0 + 6, 164.5), ("pad", jo, "1")]),
+    ]
+    SILK += [
+        (f"CH{n}", x0 + 8.54, 166.5, 1.1),
+        ("+", x0 + 3.2, 169.5, 1.2), ("-", x0 + 13.9, 169.5, 1.2),
+        (f"SW{n}", x0 + 6.33, 102.6, 0.8),
+        ("2A", x0 + 10, 122.2, 0.8),
+    ]
+
+# --------------------------------------------------------------------------
+# Minimal s-expression reader/writer for KiCad symbol libraries
+# --------------------------------------------------------------------------
+class Q(str):
+    """A quoted string atom."""
+
+
+def sexp_parse(text):
+    tokens, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "()":
+            tokens.append(c); i += 1
+        elif c.isspace():
+            i += 1
+        elif c == '"':
+            j, buf = i + 1, []
+            while text[j] != '"':
+                if text[j] == "\\":
+                    buf.append(text[j:j + 2]); j += 2
+                else:
+                    buf.append(text[j]); j += 1
+            tokens.append(Q("".join(buf))); i = j + 1
+        else:
+            j = i
+            while j < n and not text[j].isspace() and text[j] not in '()"':
+                j += 1
+            tokens.append(text[i:j]); i = j
+    stack = [[]]
+    for t in tokens:
+        if t == "(" and not isinstance(t, Q):
+            stack.append([])
+        elif t == ")" and not isinstance(t, Q):
+            done = stack.pop(); stack[-1].append(done)
+        else:
+            stack[-1].append(t)
+    return stack[0][0]
+
+
+def sexp_dump(x, ind=0):
+    if isinstance(x, list):
+        if all(not isinstance(e, list) for e in x):
+            return "(" + " ".join(sexp_dump(e) for e in x) + ")"
+        pad = "  " * (ind + 1)
+        head = " ".join(sexp_dump(e) for e in x if not isinstance(e, list))
+        body = "\n".join(pad + sexp_dump(e, ind + 1) for e in x if isinstance(e, list))
+        return "(" + head + "\n" + body + ")"
+    if isinstance(x, Q):
+        return '"' + x + '"'
+    return str(x)
+
+
+_lib_cache = {}
+
+
+def lib_symbol(lib_id):
+    lib, name = lib_id.split(":")
+    if lib not in _lib_cache:
+        with open(os.path.join(SYM_DIR, lib + ".kicad_sym")) as f:
+            tree = sexp_parse(f.read())
+        _lib_cache[lib] = {e[1]: e for e in tree if isinstance(e, list) and e[0] == "symbol"}
+    sym = _lib_cache[lib][name]
+    if any(isinstance(e, list) and e[0] == "extends" for e in sym):
+        raise SystemExit(f"{lib_id} extends another symbol; pick a base symbol")
+    out = list(sym)
+    out[1] = Q(lib_id)
+    return out
+
+
+def symbol_pins(sym):
+    """pin number -> (x, y, angle) in symbol coordinates (y up)."""
+    pins = {}
+
+    def walk(node):
+        for e in node:
+            if isinstance(e, list):
+                if e[0] == "pin":
+                    at = next(a for a in e if isinstance(a, list) and a[0] == "at")
+                    num = next(a for a in e if isinstance(a, list) and a[0] == "number")[1]
+                    pins[str(num)] = (float(at[1]), float(at[2]), float(at[3]) if len(at) > 3 else 0.0)
+                else:
+                    walk(e)
+    walk(sym)
+    return pins
+
+
+# --------------------------------------------------------------------------
+# Schematic: every pin gets a short wire stub and a net label
+# --------------------------------------------------------------------------
+def uid():
+    return str(uuid.uuid4())
+
+
+def snap(v, g=1.27):
+    return round(round(v / g) * g, 4)
+
+
+def write_schematic(root_uuid, sym_uuids):
+    pin_net = {(ref, pin): net for net, members in NETS.items() for ref, pin in members}
+    used_libs, lib_syms, items = set(), [], []
+    font = ["effects", ["font", ["size", "1.27", "1.27"]]]
+    for ref, (lib_id, value, fp, _pcb, (sx, sy)) in PARTS.items():
+        sym = lib_symbol(lib_id)
+        if lib_id not in used_libs:
+            used_libs.add(lib_id); lib_syms.append(sym)
+        sx, sy = snap(sx * 1.6, 2.54), snap(sy * 1.6, 2.54)  # spread over the A3 sheet, keep on grid
+        pins = symbol_pins(sym)
+
+        def prop(k, v, dx, dy, hide=False):
+            eff = ["effects", ["font", ["size", "1.27", "1.27"]]] + (["hide"] if hide else [])
+            return ["property", Q(k), Q(v), ["at", str(sx + dx), str(sy + dy), "0"], eff]
+
+        virtual = fp is None  # power flags: schematic only
+        yn = lambda b: "yes" if b else "no"
+        node = ["symbol", ["lib_id", Q(lib_id)], ["at", str(sx), str(sy), "0"], ["unit", "1"],
+                ["in_bom", yn(not virtual and ref not in NO_BOM)], ["on_board", yn(not virtual)], ["dnp", yn(ref in OPTIONAL)],
+                ["uuid", Q(sym_uuids[ref])],
+                prop("Reference", ref, 3.81, -2.54, hide=virtual), prop("Value", value, 3.81, 2.54),
+                prop("Footprint", fp or "", 0, 5.08, hide=True), prop("Datasheet", "~", 0, 7.62, hide=True),
+                prop("MPN", MPN.get(ref, ""), 0, 10.16, hide=True)]
+        for num in pins:
+            node.append(["pin", Q(num), ["uuid", Q(uid())]])
+        node.append(["instances", ["project", Q(NAME), ["path", Q("/" + root_uuid), ["reference", Q(ref)], ["unit", "1"]]]])
+        items.append(node)
+
+        for num, (px, py, ang) in pins.items():
+            net = pin_net.get((ref, num))
+            ax, ay = sx + px, sy - py  # symbol y is up, schematic y is down
+            if (ref, num) in NO_CONNECT:
+                items.append(["no_connect", ["at", str(round(ax, 4)), str(round(ay, 4))], ["uuid", Q(uid())]])
+                continue
+            if net is None:
+                raise SystemExit(f"{ref} pin {num} is not on any net")
+            ox, oy = -math.cos(math.radians(ang)), math.sin(math.radians(ang))
+            ex, ey = round(ax + 2.54 * ox, 4), round(ay + 2.54 * oy, 4)
+            items.append(["wire", ["pts", ["xy", str(round(ax, 4)), str(round(ay, 4))], ["xy", str(ex), str(ey)]],
+                          ["stroke", ["width", "0"], ["type", "default"]], ["uuid", Q(uid())]])
+            rot = {(-1, 0): 180, (1, 0): 0, (0, -1): 90, (0, 1): 270}[(round(ox), round(oy))]
+            just = "left" if rot in (0, 90) else "right"
+            items.append(["label", Q(net), ["at", str(ex), str(ey), str(rot)], ["fields_autoplaced"],
+                          ["effects", ["font", ["size", "1.27", "1.27"]], ["justify", just, "bottom"]], ["uuid", Q(uid())]])
+
+    sch = ["kicad_sch", ["version", "20230121"], ["generator", "eeschema"], ["uuid", Q(root_uuid)],
+           ["paper", "A3"],
+           ["title_block", ["title", Q(TITLE)], ["rev", Q(REV)],
+            ["comment", "1", Q("Generated by pcb/generate.py - edit the script, not this file")]],
+           ["lib_symbols"] + lib_syms] + items + [["sheet_instances", ["path", Q("/"), ["page", Q("1")]]]]
+    with open(os.path.join(HERE, NAME + ".kicad_sch"), "w") as f:
+        f.write(sexp_dump(sch) + "\n")
+
+
+# --------------------------------------------------------------------------
+# PCB
+# --------------------------------------------------------------------------
+def mm(x, y):
+    return pcbnew.VECTOR2I_MM(x, y)
+
+
+def write_pcb(root_uuid, sym_uuids):
+    board = pcbnew.BOARD()
+    nets = {}
+    for name in NETS:
+        ni = pcbnew.NETINFO_ITEM(board, "/" + name)  # match the schematic's local-label net names
+        board.Add(ni); nets[name] = ni
+    pin_net = {(ref, pin): net for net, members in NETS.items() for ref, pin in members}
+
+    fps = {}
+    for ref, (lib_id, value, fpid, place, _s) in PARTS.items():
+        if fpid is None:
+            continue
+        x, y, rot = place
+        lib, name = fpid.split(":")
+        fp = pcbnew.FootprintLoad(os.path.join(FP_DIR, lib + ".pretty"), name)
+        if fp is None:
+            raise SystemExit(f"footprint not found: {fpid}")
+        fp.SetFPID(pcbnew.LIB_ID(lib, name))
+        fp.SetReference(ref); fp.SetValue(value)
+        fp.Value().SetVisible(False)
+        if ref.startswith(("H", "J")):  # holes, and connectors that carry their own silk labels
+            fp.Reference().SetVisible(False)  # avoid clutter on holes and buck pads
+        fp.SetPosition(mm(x, y)); fp.SetOrientationDegrees(rot)
+        fp.SetPath(pcbnew.KIID_PATH("/" + sym_uuids[ref]))
+        fp.SetDNP(ref in OPTIONAL)
+        fp.SetField("MPN", MPN.get(ref, ""))  # match the schematic field (parity check)
+        fp.GetField("MPN").SetVisible(False)
+        board.Add(fp); fps[ref] = fp
+        for pad in fp.Pads():
+            net = pin_net.get((ref, pad.GetNumber()))
+            if net:
+                pad.SetNet(nets[net])
+
+    def resolve(pt, near):
+        if pt[0] == "pad":
+            _, ref, num = pt
+            cands = [p for p in fps[ref].Pads() if p.GetNumber() == num]
+            if near is None:
+                p = cands[0]
+            else:
+                p = min(cands, key=lambda c: (c.GetPosition().x / 1e6 - near[0]) ** 2 + (c.GetPosition().y / 1e6 - near[1]) ** 2)
+            return (p.GetPosition().x / 1e6, p.GetPosition().y / 1e6)
+        if pt[0] == "via":
+            return (pt[1], pt[2])
+        return pt
+
+    if os.environ.get("PRINT_PADS"):
+        for ref in os.environ["PRINT_PADS"].split(","):
+            for p in fps[ref].Pads():
+                b = p.GetBoundingBox()
+                print(ref, p.GetNumber(), "%.3f %.3f" % (p.GetPosition().x / 1e6, p.GetPosition().y / 1e6),
+                      "box x %.2f..%.2f y %.2f..%.2f" % (b.GetLeft() / 1e6, b.GetRight() / 1e6, b.GetTop() / 1e6, b.GetBottom() / 1e6))
+
+    for route in ROUTES:
+        net, width, pts = route[:3]
+        layer = pcbnew.B_Cu if len(route) > 3 and route[3] == "B" else pcbnew.F_Cu
+        small = width < 0.4  # fine-pitch signals get small vias
+        coords = []
+        for i, pt in enumerate(pts):
+            near = None
+            if pt[0] == "pad":
+                nb = pts[i + 1] if i + 1 < len(pts) else pts[i - 1]
+                near = nb[1:] if nb[0] == "via" else (nb if nb[0] != "pad" else None)
+            coords.append(resolve(pt, near))
+            if pt[0] == "via":
+                v = pcbnew.PCB_VIA(board)
+                v.SetPosition(mm(*coords[-1])); v.SetDrill(pcbnew.FromMM(0.3 if small else 0.4))
+                v.SetWidth(pcbnew.FromMM(0.6 if small else 0.8)); v.SetNet(nets[net])
+                board.Add(v)
+        for a, b in zip(coords, coords[1:]):
+            t = pcbnew.PCB_TRACK(board)
+            t.SetStart(mm(*a)); t.SetEnd(mm(*b)); t.SetWidth(pcbnew.FromMM(width))
+            t.SetLayer(layer); t.SetNet(nets[net])
+            board.Add(t)
+
+    # Fab/assembly origin at the board's bottom-left corner (placement CSV, Gerbers, drill)
+    board.GetDesignSettings().SetAuxOrigin(mm(BX0, BY0 + BH))
+
+    edge = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_RECT)
+    edge.SetStart(mm(BX0, BY0)); edge.SetEnd(mm(BX0 + BW, BY0 + BH))
+    edge.SetLayer(pcbnew.Edge_Cuts); edge.SetWidth(pcbnew.FromMM(0.1))
+    board.Add(edge)
+
+    for text, x, y, size in SILK:
+        t = pcbnew.PCB_TEXT(board)
+        t.SetText(text); t.SetPosition(mm(x, y)); t.SetLayer(pcbnew.F_SilkS)
+        t.SetTextSize(mm(size, size)); t.SetTextThickness(pcbnew.FromMM(size * 0.15))
+        board.Add(t)
+
+    zone = pcbnew.ZONE(board)
+    zone.SetLayer(pcbnew.B_Cu); zone.SetNet(nets["GND"])
+    zone.SetLocalClearance(pcbnew.FromMM(0.5))
+    zone.SetMinThickness(pcbnew.FromMM(0.25))
+    ol = zone.Outline(); ol.NewOutline()
+    for x, y in [(BX0 + .5, BY0 + .5), (BX0 + BW - .5, BY0 + .5), (BX0 + BW - .5, BY0 + BH - .5), (BX0 + .5, BY0 + BH - .5)]:
+        ol.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
+    board.Add(zone)
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+
+    board.Save(os.path.join(HERE, NAME + ".kicad_pcb"))
+
+
+def write_lib_tables():
+    """Project-local library tables so the project opens/checks without global KiCad setup."""
+    sym_libs = sorted({p[0].split(":")[0] for p in PARTS.values()})
+    fp_libs = sorted({p[2].split(":")[0] for p in PARTS.values() if p[2]})
+    with open(os.path.join(HERE, "sym-lib-table"), "w") as f:
+        f.write("(sym_lib_table\n  (version 7)\n")
+        for lib in sym_libs:
+            f.write(f'  (lib (name "{lib}")(type "KiCad")(uri "{SYM_DIR}/{lib}.kicad_sym")(options "")(descr ""))\n')
+        f.write(")\n")
+    with open(os.path.join(HERE, "fp-lib-table"), "w") as f:
+        f.write("(fp_lib_table\n  (version 7)\n")
+        for lib in fp_libs:
+            f.write(f'  (lib (name "{lib}")(type "KiCad")(uri "{FP_DIR}/{lib}.pretty")(options "")(descr ""))\n')
+        f.write(")\n")
+
+
+def write_project():
+    write_lib_tables()
+    path = os.path.join(HERE, NAME + ".kicad_pro")
+    pro = {"meta": {"filename": NAME + ".kicad_pro", "version": 1},
+           "board": {"design_settings": {"rules": {"min_clearance": 0.2, "min_track_width": 0.25}}},
+           "sheets": [], "text_variables": {}}
+    with open(path, "w") as f:
+        json.dump(pro, f, indent=2)
+
+
+
+
+if __name__ == "__main__":
+    # Stable UUIDs so regenerating doesn't churn every line of the outputs.
+    ns = uuid.UUID("3b8f6a52-2d4e-4f7a-9c11-5e0d8b7f2c34")
+    root = str(uuid.uuid5(ns, "root"))
+    syms = {ref: str(uuid.uuid5(ns, "sym/" + ref)) for ref in PARTS}
+    uuid.uuid4 = lambda _c=[0]: (_c.__setitem__(0, _c[0] + 1), uuid.uuid5(ns, f"item/{_c[0]}"))[1]
+    write_project()
+    write_schematic(root, syms)
+    write_pcb(root, syms)
+    print("wrote", NAME + ".kicad_sch", NAME + ".kicad_pcb", NAME + ".kicad_pro")
