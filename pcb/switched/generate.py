@@ -5,9 +5,10 @@ Single source of truth: PARTS (symbol, footprint, placement), NETS and ROUTES be
 Writes switched.kicad_sch, .kicad_pcb and .kicad_pro next to this file.
 
 Signal chain (see ../../docs/switched-board.md):
-  12 V IN (5.5x2.1 barrel jack J18 through the front panel, or the pluggable J1 at the rear) -> main fuse -> TVS -> +12 V bus
+  12 V IN (5.5x2.1 barrel jack J18 through the front panel) -> main fuse -> TVS -> +12 V bus
   per channel: blade fuse -> panel switch (JST-XH lead) -> 78xx-footprint buck
-               -> output LED -> pluggable output (pigtail plugs in)
+               -> output LED -> USB-C receptacle (5 V only, power-only, 22k Rp on CC)
+  plus a fused, unswitched 12 V AUX output (J19, pluggable) for the GS308
 
 Run via build.sh (it clears the desktop app's environment and runs ERC/DRC).
 Requires KiCad 8+ (pcbnew Python module, stock libraries).
@@ -21,7 +22,7 @@ import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "switched"
-TITLE, REV = "Rack power board, eight switched + fused channels", "0.1"
+TITLE, REV = "Rack power board, eight switched + fused USB-C channels", "0.2"
 SYM_DIR = os.environ.get("KICAD_SYMBOL_DIR", "/usr/share/kicad/symbols")
 FP_DIR = os.environ.get("KICAD_FOOTPRINT_DIR", "/usr/share/kicad/footprints")
 
@@ -44,6 +45,8 @@ PLUG = "Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Ho
 JST = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
 REG = "Converter_DCDC:Converter_DCDC_RECOM_R-78B-2.0_THT"
 HOLE = "MountingHole:MountingHole_3.2mm_M3"
+USBC = "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal"
+USBC_Y = 184 - 3.4      # receptacle origin: its PCB-edge line (y + 3.4) on the rear edge
 JACK = "Connector_BarrelJack:BarrelJack_CUI_PJ-063AH_Horizontal"
 T2 = "Connector_Generic:Conn_01x02"
 
@@ -60,8 +63,10 @@ MPN_LED = "any 3 mm green LED (or Dialight 551-0207F right-angle housing)"
 # --------------------------------------------------------------------------
 PARTS = {
     # Input section, left of the channels
-    "J1": (T2, "12V IN (1=+ 2=-)", PLUG, (117, OUT_Y, 0), (20, 20)),
-    # Barrel jack in parallel with J1, front-left corner, opening flush with the front edge
+    # 12 V AUX out (GS308): own 1 A fuse off the bus, unswitched, pluggable
+    "J19": (T2, "12V AUX OUT (1=+ 2=-)", PLUG, (117, OUT_Y, 0), (20, 20)),
+    "F10": ("Device:Fuse", "1A mini blade", FUSE, (121, 161, 180), (45, 70)),
+    # Barrel jack (the only input), front-left corner, opening flush with the front edge
     # so the brick plugs in through the front panel
     "J18": ("Connector:Barrel_Jack_MountingPin", "DC 12V 5.5x2.1", JACK, (106.6, 112.6, 180), (20, 45)),
     "F1": ("Device:Fuse", "5A mini blade", FUSE, (111, 150, 0), (45, 20)),
@@ -77,7 +82,8 @@ PARTS = {
     "#FLG02": ("power:PWR_FLAG", "PWR_FLAG", None, None, (100, 178)),
 }
 MPN = {
-    "J1": MPN_PLUG,
+    "J19": MPN_PLUG,
+    "F10": MPN_FUSE + " (+ 1 A mini blade fuse, e.g. Littelfuse 0297001)",
     "J18": "CUI PJ-063AH (5.5 x 2.0 mm pin, 8 A 24 V; takes standard 5.5 x 2.1 brick plugs)",
     "F1": MPN_FUSE + " (+ 5 A mini blade fuse, e.g. Littelfuse 0297005)",
     "D10": "Littelfuse SMCJ15A (unidirectional TVS, 15 V standoff)",
@@ -89,15 +95,20 @@ OPTIONAL = set()
 NO_CONNECT = []
 NO_BOM = {"H1", "H2", "H3", "H4"}
 NETS = {
-    "VIN": [("J1", "1"), ("J18", "1"), ("F1", "1")],
-    "+12V": [("F1", "2"), ("D10", "1"), ("C17", "1"), ("R1", "2"), ("#FLG02", "1")],
+    "VIN": [("J18", "1"), ("F1", "1")],
+    "+12V": [("F1", "2"), ("F10", "1"), ("D10", "1"), ("C17", "1"), ("R1", "2"), ("#FLG02", "1")],
     "PWR_LED": [("R1", "1"), ("D1", "2")],
-    "GND": [("J1", "2"), ("J18", "2"), ("J18", "MP"), ("D10", "2"), ("C17", "2"), ("D1", "1"), ("#FLG01", "1")],
+    "AUX12V": [("F10", "2"), ("J19", "1")],
+    "GND": [("J19", "2"), ("J18", "2"), ("J18", "MP"), ("D10", "2"), ("C17", "2"), ("D1", "1"), ("#FLG01", "1")],
 }
 
-W12, WCH, WS = 2.5, 1.0, 0.5
+W12, WCH, WS, WSN = 2.5, 1.0, 0.5, 0.25
 ROUTES = [
-    ("VIN", W12, [("pad", "J1", "1"), (117, 167), (111, 167), (111, 153.4)]),
+    # 12 V AUX: main-fuse output -> F10 -> J19 (rear)
+    ("+12V", WCH, [(120.92, 153.4), (121, 157.6)]),
+    ("+12V", WCH, [(121, 157.6), (121, 161)]),                 # fuse clip: join its two pads
+    ("AUX12V", WCH, [(111.08, 157.6), (111.08, 161)]),        # fuse clip: join its two pads
+    ("AUX12V", WCH, [(111.08, 161), (111.08, 166.5), (117, 169.5), ("pad", "J19", "1")]),
     ("VIN", W12, [("pad", "J18", "1"), (106.6, 146.6), ("pad", "F1", "1")]),  # front jack down the left edge
     ("VIN", W12, [(111, 150), (111, 153.4)]),                 # fuse clip: join its two pads
     ("+12V", W12, [(120.92, 150), (120.92, 153.4)]),          # fuse clip: join its two pads
@@ -109,8 +120,9 @@ ROUTES = [
     ("PWR_LED", WS, [("pad", "R1", "1"), (120.46, 116), ("pad", "D1", "2")]),
 ]
 SILK = [  # (text, x, y, size_mm)
-    ("switched v0.1", 112, 162, 1.0),
-    ("+ 12V IN -", 119.54, 168.5, 1.0),
+    ("switched v0.2", 105.5, 167.8, 0.9),
+    ("+ 12V AUX -", 119.54, 168.5, 1.0),
+    ("AUX 1A", 104.3, 159.3, 0.9),
     ("DC IN", 106.6, 116.2, 0.9),
     ("MAIN 5A", 104.5, 151.7, 0.9),
     ("PWR", 116, 107, 0.9),
@@ -122,6 +134,8 @@ for k in range(NCH):
     x0 = CH_X0 + CH_P * k
     f, jsw, u, cin, cout, r, d, jo, flg = (f"F{1 + n}", f"J{1 + n}", f"U{n}", f"C{n}", f"C{8 + n}",
                                          f"R{1 + n}", f"D{1 + n}", f"J{9 + n}", f"#FLG{10 + n}")
+    rc1, rc2 = f"R{8 + 2 * n}", f"R{9 + 2 * n}"   # CC1 / CC2 pull-ups (Rp)
+    cx = x0 + 8.5                                  # USB-C centre
     sx = 40 + 28 * k
     PARTS[f] = ("Device:Fuse", "2A mini blade", FUSE, (x0 + 15, FUSE_Y, 180), (sx, 50))
     PARTS[jsw] = (T2, f"SW{n} (panel switch)", JST, (x0 + 5.08, SW_Y, 0), (sx, 70))
@@ -130,17 +144,22 @@ for k in range(NCH):
     PARTS[cout] = ("Device:C", "22uF 25V X5R", C1206, (x0 + 16.5, CAP_Y, 0), (sx + 8, 115))
     PARTS[r] = ("Device:R", "1k", R0805, (x0 + 12.5, 117.5, 0), (sx, 132))
     PARTS[d] = ("Device:LED", "green", LED_RA, (x0 + 15, LED_Y, 180), (sx, 148))
-    PARTS[jo] = (T2, f"OUT{n} (1=+ 2=-)", PLUG, (x0 + 6, OUT_Y, 0), (sx, 165))
+    PARTS[jo] = ("Connector:USB_C_Receptacle_PowerOnly_6P", f"OUT{n} USB-C 5V", USBC, (cx, USBC_Y, 0), (sx, 165))
+    PARTS[rc1] = ("Device:R", "22k", R0805, (cx - 4.5, 170.5, 270), (sx - 8, 185))
+    PARTS[rc2] = ("Device:R", "22k", R0805, (cx + 4.5, 170.5, 270), (sx + 8, 185))
+    MPN[rc1] = MPN[rc2] = "any 22k 1% 0805 (USB-C Rp to 5 V: advertises 1.5 A)"
     PARTS[flg] = ("power:PWR_FLAG", "PWR_FLAG", None, None, (sx + 10, 80))
     MPN[f] = MPN_FUSE + " (+ 2 A mini blade fuse, e.g. Littelfuse 0297002)"
-    MPN[jsw], MPN[u], MPN[jo] = MPN_JST, "RECOM R-78B5.0-2.0 (or any 78xx-pinout buck, see docs)", MPN_PLUG
+    MPN[jsw], MPN[u], MPN[jo] = MPN_JST, "RECOM R-78B5.0-2.0 (or any 78xx-pinout 5 V buck, see docs)", "GCT USB4125-GF-A (power-only USB-C, 3 A)"
     MPN[cin], MPN[cout], MPN[r], MPN[d] = MPN_CIN, MPN_COUT, MPN_R1K, MPN_LED
     NETS["+12V"] += [(f, "1")]
     NETS[f"FUSED{n}"] = [(f, "2"), (jsw, "1")]
     NETS[f"VSW{n}"] = [(jsw, "2"), (u, "1"), (cin, "2"), (flg, "1")]
-    NETS[f"OUT{n}"] = [(u, "3"), (cout, "1"), (r, "1"), (jo, "1")]
+    NETS[f"OUT{n}"] = [(u, "3"), (cout, "1"), (r, "1"), (jo, "A9"), (jo, "B9"), (rc1, "1"), (rc2, "1")]
+    NETS[f"CC1_{n}"] = [(jo, "A5"), (rc1, "2")]
+    NETS[f"CC2_{n}"] = [(jo, "B5"), (rc2, "2")]
     NETS[f"LED{n}"] = [(r, "2"), (d, "2")]
-    NETS["GND"] += [(u, "2"), (cin, "1"), (cout, "2"), (d, "1"), (jo, "2")]
+    NETS["GND"] += [(u, "2"), (cin, "1"), (cout, "2"), (d, "1"), (jo, "A12"), (jo, "B12"), (jo, "SH")]
 
     ROUTES += [
         # bus -> fuse; fuse clips are two pads each, join them
@@ -160,11 +179,26 @@ for k in range(NCH):
         (f"OUT{n}", WS, [("pad", u, "3"), (x0 + 11.5, CAP_Y), ("via", x0 + 11.5, 120)], "B"),
         (f"OUT{n}", WS, [(x0 + 11.5, 120), ("pad", r, "1")]),
         (f"LED{n}", WS, [("pad", r, "2"), (x0 + 12.46, 116), ("pad", d, "2")]),
-        (f"OUT{n}", 1.5, [("pad", u, "3"), (x0 + 12.66, 158), (x0 + 6, 164.5), ("pad", jo, "1")]),
+        # 5 V to the USB-C: trunk down to a T-bar at y 168, VBUS drops to both VBUS pads,
+        # bar ends feed the CC pull-ups
+        (f"OUT{n}", 1.5, [("pad", u, "3"), (x0 + 12.66, 158), (cx, 164), (cx, 168)]),
+        (f"OUT{n}", WCH, [(cx - 4.5, 168), (cx + 4.5, 168)]),
+        (f"OUT{n}", WS, [(cx - 1.52, 168), (cx - 1.52, 175.5), ("pad", jo, "B9")]),
+        (f"OUT{n}", WS, [(cx + 1.52, 168), (cx + 1.52, 175.5), ("pad", jo, "A9")]),
+        (f"OUT{n}", WS, [(cx - 4.5, 168), ("pad", rc1, "1")]),
+        (f"OUT{n}", WS, [(cx + 4.5, 168), ("pad", rc2, "1")]),
+        # CC: out between the VBUS drops, under them on B.Cu, back up to the pull-up
+        (f"CC1_{n}", WSN, [("pad", jo, "A5"), ("via", cx - 0.5, 174.3)]),
+        (f"CC1_{n}", WSN, [(cx - 0.5, 174.3), (cx - 4.5, 174.3)], "B"),
+        (f"CC1_{n}", WSN, [("via", cx - 4.5, 174.3), ("pad", rc1, "2")]),
+        (f"CC2_{n}", WSN, [("pad", jo, "B5"), ("via", cx + 0.5, 174.3)]),
+        (f"CC2_{n}", WSN, [(cx + 0.5, 174.3), (cx + 4.5, 174.3)], "B"),
+        (f"CC2_{n}", WSN, [("via", cx + 4.5, 174.3), ("pad", rc2, "2")]),
+        ("GND", WSN, [("pad", jo, "A12"), ("via", cx + 2.75, 175.8)]),
+        ("GND", WSN, [("pad", jo, "B12"), ("via", cx - 2.75, 175.8)]),
     ]
     SILK += [
-        (f"CH{n}", x0 + 8.54, 166.5, 1.1),
-        ("+", x0 + 3.2, 169.5, 1.2), ("-", x0 + 13.9, 169.5, 1.2),
+        (f"CH{n}", x0 + 8.5, 164.6, 1.1),
         (f"SW{n}", x0 + 6.33, 102.6, 0.8),
         ("2A", x0 + 10, 122.2, 0.8),
     ]

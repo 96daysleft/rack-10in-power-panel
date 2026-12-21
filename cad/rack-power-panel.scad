@@ -23,7 +23,7 @@
 //   switched  Eight switched + fused channels on the board in pcb/switched/:
 //               a vertical mini rocker and a status LED per channel and the
 //               board's barrel jack on the front panel, the board on 4 standoffs,
-//               and rear-wall windows for the pluggable 12 V input and 8 outputs (no rear jack, rocker or loose fuse)
+//               and rear-wall windows for the 12 V AUX plug and 8 USB-C outputs (no rear jack, rocker or loose fuse)
 //
 // expansion-panel.scad, six-panel.scad, six-pcb-panel.scad and switched-panel.scad
 // are wrappers that include this file with role = "expansion" / "six" / "six-pcb" / "switched".
@@ -119,8 +119,9 @@ sw_recess   = [17, 23];      // back-side recess around each rocker cutout, down
 sw_jack_x   = 106.6;         // J18 barrel jack centre (KiCad x)
 sw_jack_h   = 6.5;           // jack bore centre above the board top (CUI PJ-063AH; check yours)
 sw_jack_d   = 12.5;          // panel hole: lets the brick plug's overmould reach the jack
-sw_plug_x   = concat([119.54], [for (k = [0 : 7]) 133.54 + 21 * k]); // 12V IN plug, then OUT1-8
-sw_plug_w   = 13;            // rear-wall window per MSTB plug (plug body ~10.2 wide)
+sw_plug_x   = concat([119.54], [for (k = [0 : 7]) 133.5 + 21 * k]); // 12V AUX plug, then USB-C OUT1-8
+sw_plug_w   = 13;            // rear-wall window per plug (MSTB body ~10.2, USB-C overmould ~8-12 wide)
+sw_win_drop = 3.5;           // window bottom this far below the board top: USB-C overmoulds hang below it
 sw_vents_y  = [30, 70];      // side-wall vent band (tray y), beside the regulators
 
 is_main    = role == "main";
@@ -226,9 +227,9 @@ module tray() {
             translate([x - notch_w / 2, tray_d - wall_t - 1, wall_h - notch_depth])
                 cube([notch_w, wall_t + 2, notch_depth + 1]);
         if (is_switched) {
-            // rear windows: each MSTB plug pushes in through the wall, open from the top
+            // rear windows: each plug pushes in through the wall, open from the top
             for (x = sw_plug_x)
-                translate([sw_t([x, 0])[0] - sw_plug_w / 2, tray_d - wall_t - 1, board_top - 0.5])
+                translate([sw_t([x, 0])[0] - sw_plug_w / 2, tray_d - wall_t - 1, board_top - sw_win_drop])
                     cube([sw_plug_w, wall_t + 2, wall_h]);
             // vertical vent slots in both side walls, beside the regulator row
             for (wx = [-1, tray_w - wall_t - 1], y = [sw_vents_y[0] : 6 : sw_vents_y[1]])

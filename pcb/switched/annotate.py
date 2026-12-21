@@ -23,8 +23,9 @@ LEFT = [
     ("DC jack 5.5×2.1: the brick plugs\nin through the front panel", (106.6, 107), 109),
     ("Bulk cap 470 µF", (117.5, 126), 122),
     ("TVS: surges, and blows the\nmain fuse if wired backwards", (114.5, 140), 137),
-    ("Main fuse 5 A", (116, 151.7), 152),
-    ("or 12 V IN plug at the rear\n(wired lead)", (119.5, 179), 178),
+    ("Main fuse 5 A", (116, 151.7), 150),
+    ("AUX fuse 1 A", (116, 159.3), 160),
+    ("12 V AUX out for the GS308\n(not switched)", (119.5, 179), 174),
 ]
 X8 = 125 + 21 * 7
 RIGHT = [
@@ -32,8 +33,8 @@ RIGHT = [
     ("Switch header to panel rocker", (X8 + 6.3, 108), 112),
     ("2 A blade fuse", (X8 + 10, 126.3), 124),
     ("+12 V bus", (X8 + 15, 133), 134),
-    ("Regulator, 7805 pinout\n(socket it to swap voltage)", (X8 + 10.1, 148), 149),
-    ("Output plug, pigtail\nscrews into it", (X8 + 8.5, 179), 175),
+    ("5 V regulator, 7805 pinout\n(socket it for easy swaps)", (X8 + 10.1, 148), 149),
+    ("USB-C 5 V out (power only)\nto a USB-C→micro-USB cable", (X8 + 8.5, 181), 172),
 ]
 
 
@@ -47,8 +48,10 @@ def board_bbox(im):
     cy, cx = h // 2, w // 2
     x0 = next(x for x in range(w) if is_board(px[x, cy]))
     x1 = next(x for x in range(w - 1, -1, -1) if is_board(px[x, cy]))
-    y0 = next(y for y in range(h) if is_board(px[cx, y]))
-    y1 = next(y for y in range(h - 1, -1, -1) if is_board(px[cx, y]))
+    # parts along the edges (USB-C, plugs) hide the board in some columns: scan many
+    cols = range(x0 + 5, x1 - 5, 7)
+    y0 = min(next((y for y in range(h) if is_board(px[x, y])), h) for x in cols)
+    y1 = max(next((y for y in range(h - 1, -1, -1) if is_board(px[x, y])), 0) for x in cols)
     return x0, y0, x1, y1
 
 
@@ -87,11 +90,11 @@ def main():
             d.line([(anchor_x, py), (tx, ty)], fill=lead, width=3)
             d.ellipse([tx - 7, ty - 7, tx + 7, ty + 7], fill=lead, outline=(255, 255, 255), width=2)
 
-    d.text((40, 30), "Switched board v0.1: 8 channels of fuse, switch, regulator, LED and plug", font=fb, fill=ink)
+    d.text((40, 30), "Switched board v0.2: 8 channels of fuse, rocker, 5 V regulator, LED and USB-C", font=fb, fill=ink)
     d.text((40, 80), "196 × 84 mm, 2-layer. Input section on the left; CH1-CH8 are identical columns at a 21 mm pitch.",
            font=f, fill=(90, 90, 90))
     cx = ml + crop.width / 2
-    for text, y in (("FRONT EDGE: panel side (LEDs, switch leads)", mt - 34), ("REAR EDGE: pigtail plugs", mt + crop.height + 12)):
+    for text, y in (("FRONT EDGE: panel side (LEDs, switch leads)", mt - 34), ("REAR EDGE: USB-C outputs + 12 V AUX", mt + crop.height + 12)):
         tw = d.textlength(text, font=fs)
         d.text((cx - tw / 2, y), text, font=fs, fill=(60, 110, 60))
     out.convert("RGB").save(DST)

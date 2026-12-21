@@ -105,15 +105,15 @@ It runs ERC and DRC with schematic parity (the build fails on any error and list
 
 **Current status (v1.0):** ERC 0 violations; DRC 0 errors, 0 unconnected, 0 parity issues. One cosmetic silkscreen warning (D4's reference touches its own outline). Not yet fabricated or printed. Before ordering, check the R-78B and terminal stock and part numbers in PCBWay's quote. Also check which way the terminals' wire entry faces: the front three are meant to face into the board, the rear seven toward the rear edge.
 
-### Switched board (8 channels, draft v0.1)
+### Switched board (8 USB-C channels, draft v0.2)
 
-An 8-channel board where every channel has its own **fuse → front-panel switch → regulator → LED → pluggable output**. Pigtails screw into Phoenix MSTB plugs on the bench, then push onto the board. Regulators sit on a 7805-pinout footprint, so you can socket them and swap voltages, or bridge one for 12 V passthrough to the GS308. The 12 V brick plugs into a barrel jack at the board's front-left corner, through the front panel; each channel has a vertical mini rocker (12 V 20 A T85) above its LED.
+An 8-channel board where every channel has its own **fuse → front-panel rocker → 5 V regulator → LED → USB-C output**. A short USB-C to micro-USB cable runs from each port to a Pi. A separate fused **12 V AUX** plug feeds the GS308. The 12 V brick plugs into a barrel jack at the board's front-left corner, through the front panel, and each channel has a vertical mini rocker (12 V 20 A T85) above its LED.
 
 ![Switched board](docs/switched-annotated.png)
 
 ![Switched board, from the front edge](docs/switched-front-iso.png)
 
-Design notes, power budget and fit questions are in [`docs/switched-board.md`](docs/switched-board.md). Build with `pcb/switched/build.sh`. Tray and panel: [`cad/switched-panel.scad`](cad/switched-panel.scad) (a rocker and LED per channel plus the DC jack on the front, rear windows for the pluggable outputs).
+Design notes, power budget and fit questions are in [`docs/switched-board.md`](docs/switched-board.md). Build with `pcb/switched/build.sh`. Tray and panel: [`cad/switched-panel.scad`](cad/switched-panel.scad) (a rocker and LED per channel plus the DC jack on the front, rear windows for the USB-C ports and the AUX plug).
 
 ![Switched board in its tray](docs/switched-assembly.png)
 

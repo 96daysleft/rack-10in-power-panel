@@ -96,27 +96,30 @@ References match `pcb/six-carrier.kicad_sch`. `pcb/build.sh` also writes this li
 
 **Rough cost:** about $60–90 in parts per board (the six R-78Bs are most of it) plus PCBWay's board and assembly charges. Get their quote for a run of 5.
 
-## Switched board (8 channels, draft v0.1)
+## Switched board (8 USB-C channels, draft v0.2)
 
 References match `pcb/switched/switched.kicad_sch`. `pcb/switched/build.sh` also writes this list as `pcb/switched/out/switched-bom.csv`. See [`docs/switched-board.md`](docs/switched-board.md) for the design notes.
 
 | Ref | Qty | Part | Footprint |
 |---|---|---|---|
 | — | 1 | PCB 196 × 84 mm, 2-layer, 2 oz copper | — |
-| U1–U8 | 8 | RECOM R-78B5.0-2.0, or any 7805-pinout buck (TSR 2-2450, K7805-2000R3). Optionally socketed in a 3-pin female header | SIP-3 THT |
+| U1–U8 | 8 | RECOM R-78B5.0-2.0, or any **5 V** 7805-pinout buck (TSR 2-2450, K7805-2000R3). Optionally socketed in a 3-pin female header | SIP-3 THT |
 | C1–C8 | 8 | 10 µF 25 V X7R (regulator input) | 1206 |
-| C9–C16 | 8 | 22 µF **25 V** X5R (regulator output; 25 V so 12 V bypass is safe) | 1206 |
+| C9–C16 | 8 | 22 µF 25 V X5R (regulator output) | 1206 |
 | C17 | 1 | 470 µF 25 V electrolytic, 10 mm, 5 mm pitch | Radial THT |
 | D1–D9 | 9 | 3 mm green LED, right-angle (D1 = PWR) | THT, horizontal |
 | D10 | 1 | SMCJ15A unidirectional TVS (also blows F1 on reverse polarity) | SMC |
 | R1 | 1 | 2.2 kΩ (PWR LED) | 0805 |
 | R2–R9 | 8 | 1 kΩ (channel LEDs) | 0805 |
+| R10–R25 | 16 | 22 kΩ (USB-C CC1/CC2 pull-ups, advertise 1.5 A) | 0805 |
 | F1 | 1 | Keystone 3568 mini blade holder + **5 A** mini blade fuse | THT |
-| F2–F9 | 8 | Keystone 3568 mini blade holder + **2 A** mini blade fuse (1 A on a 12 V bypass channel) | THT |
-| J1, J10–J17 | 9 | Phoenix MSTBA 2,5/2-G-5,08 header (1757242) **+ mating MSTB 2,5/2-ST-5,08 plug (1757019)** | THT |
+| F2–F9 | 8 | Keystone 3568 mini blade holder + **2 A** mini blade (ATM) fuse | THT |
+| F10 | 1 | Keystone 3568 mini blade holder + **1 A** mini blade fuse (12 V AUX) | THT |
+| J10–J17 | 8 | GCT USB4125-GF-A, power-only USB-C receptacle, 3 A | SMD + THT shell |
+| J19 | 1 | Phoenix MSTBA 2,5/2-G-5,08 header (1757242) **+ mating MSTB 2,5/2-ST-5,08 plug (1757019)** (12 V AUX) | THT |
 | J2–J9 | 8 | JST B2B-XH-A (switch leads) | THT |
 | J18 | 1 | CUI PJ-063AH barrel jack, 5.5 × 2.0 mm, 8 A (takes 5.5×2.1 brick plugs) | THT |
 
-**Off-board:** 8 × mini rocker switches, 12 V 20 A, T85, 2-pin SPST (KCD1-style snap-in, 13 × 19 mm cutout), each on a 2-wire JST-XH lead with 4.8 mm **90° flag** receptacles. The 12 V brick plugs into the J18 barrel jack through the front panel (or use a lead into the J1 plug). device pigtails into the output plugs, 4 × M3 × 6 screws + 4 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`, PETG).
+**Off-board:** 8 × mini rocker switches, 12 V 20 A, T85, 2-pin SPST (KCD1-style snap-in, 13 × 19 mm cutout), each on a 2-wire JST-XH lead with 4.8 mm **90° flag** receptacles. The 12 V brick plugs into the J18 barrel jack through the front panel. You also need 8 **short (≤ 30 cm) USB-C to micro-USB charging cables** and the GS308's barrel pigtail wired into the J19 plug, 4 × M3 × 6 screws + 4 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`, PETG).
 
-**Rough cost:** about $80–120 in parts (the eight R-78Bs and nine Phoenix header/plug pairs are most of it) plus board and assembly. Get a quote for 5.
+**Rough cost:** about $70–110 in parts (the eight R-78Bs are most of it) plus board and assembly. Get a quote for 5.

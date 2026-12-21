@@ -30,6 +30,12 @@ module plug(pin1) {
         wire([[sw_t([pin1 + dx, 0])[0], sw_t([0, 199])[1], top + 6],
               [sw_t([pin1 + dx, 0])[0], sw_t([0, 199])[1] + 12, top + 3]], dx == 0 ? RED : BLK, 1.8);
 }
+// GCT USB4125 receptacle at the rear edge + a USB-C to micro-USB cable plugged in
+module usbc(cx) {
+    at([cx - 4.47, 177.2]) color("silver") cube([8.94, 7.3, 3.2]);
+    at([cx - 6, 184.6], top + 1.6 - 3.25) color([0.1, 0.1, 0.1]) cube([12, 22, 6.5]);   // overmould
+    wire([[sw_t([cx, 0])[0], sw_t([0, 206])[1], top + 1.6], [sw_t([cx, 0])[0], sw_t([0, 222])[1], top - 1]], [0.15, 0.15, 0.15], 3.5);
+}
 module led(cx) at([cx, 100.6], top + sw_led_h) rotate([-90, 0, 0]) {
     color("lime") cylinder(d = 3, h = 5.3);
     color("silver") for (dx = [-1.27, 1.27]) translate([dx, 0, 5.3]) cylinder(d = 0.5, h = 6.4);
@@ -58,7 +64,8 @@ module board() {
     fuse(107.67, 148.03);                                       // F1 main fuse
     at([106.5, 126]) color([0.1, 0.2, 0.6]) cylinder(d = 10, h = 16);   // C17 470 uF
     at([109.5, 137.5]) color([0.2, 0.2, 0.2]) cube([10, 5, 2.5]);       // D10 TVS
-    plug(117);                                                          // J1, pluggable 12 V IN
+    plug(117);                                                          // J19, 12 V AUX out (GS308)
+    fuse(107.74, 155.63);                                               // F10 AUX fuse
     // J18 barrel jack (CUI PJ-063AH), opening at the front edge, with the brick's plug
     // coming in through the front panel
     at([sw_jack_x - 4.5, 100]) color([0.15, 0.15, 0.15]) cube([9, 14.1, 11]);
@@ -72,7 +79,7 @@ module board() {
         regulator(x0(k) + 7.58);
         jst(x0(k) + 5.08);
         led(sw_led_x[k + 1]);
-        plug(x0(k) + 6);
+        usbc(x0(k) + 8.5);
     }
 }
 

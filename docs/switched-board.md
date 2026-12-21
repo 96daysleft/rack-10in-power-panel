@@ -1,10 +1,10 @@
-# Switched board (v0.1, design draft)
+# Switched board (v0.2, design draft)
 
-An 8-channel 12 V power distribution board for the 10" rack. Each channel has its own **fuse**, **front-panel switch**, **regulator**, **status LED** and **pluggable output**. Pigtails don't need soldering: you screw each pigtail into a Phoenix MSTB plug on the bench, then push the plug into the board.
+An 8-channel power distribution board for the 10" rack, fed by a 12 V brick. Each channel has its own **fuse**, **front-panel rocker**, **5 V regulator**, **status LED** and a **USB-C output**. A short USB-C to micro-USB cable runs from each port to a Pi 3B+. A separate fused **12 V AUX** output (a Phoenix screw plug) powers the GS308 switch.
 
 ![Switched board, labelled](switched-annotated.png)
 
-| From the front edge (LEDs, switch headers, fuses) | From the rear edge (pluggable outputs, regulators) |
+| From the front edge (DC jack, LEDs, switch headers, fuses) | From the rear edge (USB-C outputs, 12 V AUX, regulators) |
 |---|---|
 | ![Front view](switched-front-iso.png) | ![Rear view](switched-rear-iso.png) |
 
@@ -19,12 +19,12 @@ Schematic: [`switched-schematic.pdf`](switched-schematic.pdf). Everything is gen
 ## Signal chain
 
 ```
-DC jack or 12V IN plug ─► F1 main fuse 5A ─► TVS SMCJ15A + 470µF ─► +12V bus ─► PWR LED
-                                                                   │
-        ┌──────────────────────── per channel (×8) ────────────────┘
+DC jack (front) ─► F1 main fuse 5A ─► TVS SMCJ15A + 470µF ─► +12V bus ─┬─► PWR LED
+                                                                       ├─► F10 1A ─► 12V AUX plug (rear) ─► GS308
+        ┌──────────────────────── per channel (×8) ────────────────────┘
         ▼
-   Fn  2A blade fuse ─► SWn panel switch (JST-XH lead) ─► Un 78xx-pinout buck ─┬─► OUTn MSTB plug ─► pigtail
-                                                                                 └─► LED (lit = output alive)
+   Fn  2A blade fuse ─► SWn panel rocker (JST-XH lead) ─► Un 5 V buck ─┬─► OUTn USB-C (rear) ─► USB-C→micro-USB cable ─► Pi
+                                                                        └─► LED (lit = output alive)
 ```
 
 Why this order:
@@ -40,7 +40,7 @@ Why this order:
 | Size | 196 × 84 mm, 2-layer, **2 oz copper** recommended (the bus carries up to 5 A) |
 | Front edge | `DC IN` 5.5×2.1 barrel jack (front-left corner), 9 right-angle 3 mm LEDs (PWR + CH1–8), 8 JST-XH switch headers |
 | Middle | 8 blade fuses, the +12 V bus (2.5 mm trace), 8 regulators with input and output caps |
-| Rear edge | `12V IN` + `OUT1`–`OUT8` Phoenix MSTBA 5.08 mm headers, plugs entering from the rear |
+| Rear edge | `12V AUX` Phoenix MSTBA 5.08 mm header (rear-left) and `OUT1`–`OUT8` power-only USB-C receptacles |
 | GND | Solid B.Cu pour |
 | Mounting | 4 × M3 at the corners (3 mm in from each edge) |
 
@@ -52,10 +52,23 @@ Channel pitch is 21 mm. The input section takes the first 25 mm on the left.
   - RECOM R-78B5.0-2.0 (5 V 2 A, the default), R-78B12-2.0 for 12 V from a 15–24 V input
   - Traco TSR 2-2450 (5 V 2 A)
   - Mornsun K7805-2000R3 (5 V 2 A)
-- **Swappable regulators:** solder a 3-pin 2.54 mm **female header** into each `U` footprint instead of the regulator. You can then change a channel's voltage by swapping the module.
-- **12 V passthrough** (for the GS308 or a fan): plug a 3-pin male header with pins **1 and 3 bridged** into a socketed channel. The output caps are rated 25 V for this. Label that output, and never plug a Pi into a bypassed channel.
-- **Fuse sizing:** the fuse sits on the 12 V side, so it carries input current: `Pout / (12 V × ~0.9)`. A Pi 3B+ at about 6–7 W worst case draws about 0.65 A, so **2 A** is the default. Use **1 A** for the GS308 bypass channel.
-- **LED resistor:** 1 kΩ gives about 3 mA at 5 V and about 10 mA on a 12 V bypass channel. Both are visible and within a 3 mm LED's limits.
+- **Swappable regulators:** solder a 3-pin 2.54 mm **female header** into each `U` footprint instead of the regulator, so you can swap a failed or upgraded module without desoldering.
+- **5 V only.** These are USB-C ports, so **only fit 5 V regulators**. The v0.1 trick of bridging a socket for 12 V passthrough is gone: 12 V on a USB-C port destroys whatever is plugged in. The GS308 uses the 12 V AUX output instead.
+- **Fuse sizing:** the fuse sits on the 12 V side, so it carries input current: `Pout / (12 V × ~0.9)`. A Pi 3B+ at about 6–7 W worst case draws about 0.65 A, so **2 A** is the default.
+- **Fuse type:** the Keystone 3568 holders take **mini (ATM) blade** fuses, such as Littelfuse 0297xxx, not standard ATO/ATC. Buy the matching size; a mismatched holder won't make contact.
+- **LED resistor:** 1 kΩ gives about 3 mA at 5 V.
+
+### USB-C outputs
+
+- **Receptacle:** GCT USB4125, a power-only 6-pin USB-C rated 3 A. It has only VBUS, GND, CC1 and CC2; there are no data lines. The opening sits on the rear edge.
+- **CC pull-ups:** each port has 22 kΩ from CC1 and CC2 to 5 V, which advertises **1.5 A** to a USB-C device. It doesn't matter for a USB-C to micro-USB cable, since the Pi 3B+ ignores CC, but it keeps the port well-behaved if you later plug in a USB-C device such as a Pi 4.
+- **VBUS is always live** while the channel's rocker is on. There is no USB-C source controller, so the port can't detect what's plugged in. **Only plug in devices that take power.** Never run a USB-C to USB-C cable to a laptop, charger or powered hub, because it could push its own power back into the board.
+- **Cables for a Pi 3B+:** the regulator outputs a fixed 5.0 V, and a Pi 3B+ flags under-voltage below about 4.63 V. That leaves only about 0.35 V for the cable, so use **short (≤ 30 cm) cables sold for charging**, with thick power wires. Thin 1 m data cables will drop too much. After bring-up, `vcgencmd get_throttled` should return `0x0`.
+- **Pi 4 later?** A Pi 4 wants 5 V 3 A. The R-78B is a 2 A part, so you'd fit a 3 A regulator with the same pinout, and could raise the CC pull-ups to 10 kΩ (advertising 3 A).
+
+### 12 V AUX output
+
+- **J19 `12V AUX`:** a Phoenix MSTBA header at the rear-left. Pin 1 = **+**, pin 2 = **−**. It's fed from the bus after the main fuse, through its own **1 A** mini blade fuse (**F10**), and is **not switched**, so the GS308 stays up whenever the board has power. Wire the GS308's barrel pigtail into the MSTB plug, **centre-positive**.
 
 ### Switches
 
@@ -73,8 +86,7 @@ Each channel's switch is **off-board**: a **mini rocker, 12 V 20 A, T85, 2-pin S
 ### Input
 
 - **J18 `DC IN`:** a CUI PJ-063AH barrel jack (2.0 mm pin, rated 8 A at 24 V) in the **front-left corner**, with its opening flush with the front edge. A standard 5.5×2.1 brick plug (Mean Well GST60A12-P1J) goes in through a 12.5 mm hole in the front panel, **centre-positive**. The hole is wide enough for the plug's overmould, so the barrel reaches fully into the jack.
-- **J1 `12V IN`:** an MSTBA header on the rear edge, **in parallel** with the jack. Pin 1 = **+**, pin 2 = **−**. Use it for a wired lead instead of the jack, such as a bigger supply or a bus from another panel.
-- **Use one input at a time.** The two inputs are joined on the board, so two supplies would fight each other.
+- **This is the only input.** v0.1's rear `12V IN` plug became the 12 V AUX output.
 - **F1:** a 5 A mini blade fuse, sized to the 60 W brick. With a bigger brick, raise it to no more than 7.5 A on 2 oz copper.
 - **D10, SMCJ15A TVS:** clamps spikes. It is unidirectional, so a reversed input makes it conduct hard and **F1 blows**. That gives you reverse-polarity protection without a series diode drop. Replace F1 after a reversal, and check D10 if it keeps blowing.
 - **C17, 470 µF 25 V:** bulk capacitance for the bus.
@@ -85,10 +97,12 @@ The regulators can deliver more than the brick can supply (8 × 10 W). **The bri
 
 | Load | Channels | Worst case |
 |---|---|---|
-| Pi 3B+ ×6 | CH1–6, 5 V | ~6 × 6.5 W |
-| GS308 | CH7, 12 V bypass | ~4 W |
-| Spare | CH8 | — |
+| Pi 3B+ ×6 | CH1–6, USB-C 5 V | ~6 × 6.5 W |
+| GS308 | 12 V AUX | ~4 W |
+| Spare | CH7–8 | — |
 | **Total** | | **~44 W** on a 60 W brick, ~3.7 A through the 5 A F1 |
+
+**Board total rating:** 5 A at 12 V (60 W) as fused by F1. The fuse modules that commercial DIN-rail boards use state the same kind of total-output figure (typically 20–30 A), separate from the per-terminal ratings. On this board, the 2.5 mm bus trace on 2 oz copper would allow about 8 A with a bigger F1.
 
 ## Tray and panel
 
@@ -100,7 +114,7 @@ The regulators can deliver more than the brick can supply (8 × 10 W). **The bri
 - **Front panel:** each channel has a 3.2 mm LED hole with a vertical 13.1 × 19.4 mm rocker cutout above it (centred at `sw_rocker_z` = 31 mm), recessed to 2 mm from the back. On the left are the 12.5 mm barrel-jack hole (centred 6.5 mm above the board top, `sw_jack_h`) and the PWR LED hole. There are no vents.
   - LED holes are 16.1 mm above the tray's underside: 2.5 mm floor + 6 mm standoff + 1.6 mm board + 6 mm LED height.
   - Lens centres sit at panel x = 67.7 + 21·k mm for CH1–8, and 50.7 mm for PWR (barrel jack hole at 35.6 mm).
-- **Rear wall:** has an open-top window, 13 mm wide, at each of the 9 MSTB plugs (12 V IN + OUT1–8). The window bottoms sit just below the board's top surface, so the plugs pass through the wall and the pigtails leave straight out the back.
+- **Rear wall:** has an open-top window, 13 mm wide, at the 12 V AUX plug and at each USB-C port. The window bottoms sit 3.5 mm below the board's top surface (`sw_win_drop`), because a USB-C plug's overmould hangs below the receptacle. Plugs pass through the wall and the cables leave straight out the back.
 - **Side walls:** each has vertical vent slots beside the regulator row, for 4–5 W of regulator heat. Print in PETG.
 
 Fit check with stand-ins for the tall parts, the rockers and their leads, and the brick plug ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
@@ -116,7 +130,7 @@ What the stand-ins show:
 - **Rockers:** the body (13 × 19 mm, about 16 mm deep from the recess) sits about 21.5–40.5 mm up. That clears the JST plugs, which reach about 19.6 mm high.
 - **Tightest spot:** the **lower spade's flag receptacle** ends about 24.5 mm behind the panel at about 22.5–28.5 mm high, just touching the CH fuse blades, which top out at about 26.7 mm, 24.4 mm back. If your rocker is deeper than the stand-in, pull the fuses or rotate the rockers 180° so the lead exits at the top. A shallower rocker or soldered leads clear it.
 - **Tallest parts:** the mini blade fuses reach about 26.7 mm and the R-78Bs about 27.6 mm above the tray's underside. That's just above the 26 mm wall, which is fine with no lid and well under 1U (44 mm).
-- **Stand-in sizes are datasheet-ish guesses.** Measure your rockers, fuse holders and Phoenix plugs before printing, and change `sw_rocker`, `sw_rocker_z`, `sw_jack_h`, `sw_plug_w` and the LED height if they differ.
+- **Stand-in sizes are datasheet-ish guesses.** Measure your rockers, fuse holders, USB-C cable overmoulds and the AUX plug before printing, and change `sw_rocker`, `sw_rocker_z`, `sw_jack_h`, `sw_plug_w`, `sw_win_drop` and the LED height if they differ.
 
 ## Build
 
@@ -126,11 +140,13 @@ pcb/switched/build.sh
 
 It regenerates the KiCad files from `generate.py`, runs ERC and DRC (with schematic parity) and fails on any error, then writes Gerbers, the BOM, placement CSVs, the schematic PDF and renders to `pcb/switched/out/`. Edit `generate.py`, not the `.kicad_*` files.
 
-**Status (v0.1):** ERC 0 violations; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity issues. The tray and panel render cleanly (manifold, no warnings). Not fabricated or printed yet, and the fit check uses stand-in parts.
+**Status (v0.2):** ERC 0 violations; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity issues. The tray and panel render cleanly (manifold, no warnings). Not fabricated or printed yet, and the fit check uses stand-in parts.
 
 ## Open questions / next steps
 
 1. **Test print:** print a thin strip of the front panel to check the rocker cutouts (and the clip grip at 2 mm), the jack hole and the LED holes against the real board on its standoffs.
-2. **Phoenix part numbers:** check them against the PCBWay/LCSC quote. The header is MSTBA 2,5/2-G-5,08 and the plug is MSTB 2,5/2-ST-5,08.
+2. **Part numbers:** check them against the PCBWay/LCSC quote. That covers the GCT USB4125 (its exact suffix sets the plating and packaging) and the Phoenix MSTBA 2,5/2-G-5,08 header with its MSTB 2,5/2-ST-5,08 plug for the AUX output.
+5. **Blown-fuse indicator (optional):** a red LED plus resistor across each fuse would show "fuse blown" separately from "switch off". It only lights when the rocker is on, and it would need a second panel hole per channel.
+6. **USB-C source controller (optional):** a VBUS switch that turns on only when a device is detected would make the ports properly USB-C compliant and safe against back-feed.
 3. **More current:** to run past 60 W, use a 12 V 10 A brick, a 7.5–10 A F1 and a wider bus, or split the bus into two fused halves.
 4. **Optional per-channel current sensing:** INA3221 ×3 on I²C, like the carrier v0.2 idea.

@@ -5,6 +5,7 @@
   (lib (name "Connector_BarrelJack")(type "KiCad")(uri "/usr/share/kicad/footprints/Connector_BarrelJack.pretty")(options "")(descr ""))
   (lib (name "Connector_JST")(type "KiCad")(uri "/usr/share/kicad/footprints/Connector_JST.pretty")(options "")(descr ""))
   (lib (name "Connector_Phoenix_MSTB")(type "KiCad")(uri "/usr/share/kicad/footprints/Connector_Phoenix_MSTB.pretty")(options "")(descr ""))
+  (lib (name "Connector_USB")(type "KiCad")(uri "/usr/share/kicad/footprints/Connector_USB.pretty")(options "")(descr ""))
   (lib (name "Converter_DCDC")(type "KiCad")(uri "/usr/share/kicad/footprints/Converter_DCDC.pretty")(options "")(descr ""))
   (lib (name "Diode_SMD")(type "KiCad")(uri "/usr/share/kicad/footprints/Diode_SMD.pretty")(options "")(descr ""))
   (lib (name "Fuse")(type "KiCad")(uri "/usr/share/kicad/footprints/Fuse.pretty")(options "")(descr ""))
