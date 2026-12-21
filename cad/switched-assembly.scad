@@ -100,3 +100,4 @@ module front_parts()
     }
 
 translate([tray_x0, -0.5, 0]) { board(); front_parts(); }
+translate([tray_x0, -0.5, 0]) color([0.95, 0.55, 0.1]) usb_clamp();   // printed USB clamp bar (orange)

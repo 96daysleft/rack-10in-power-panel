@@ -2357,6 +2357,158 @@
           (reference "H4")
           (unit 1)))))
   (symbol
+    (lib_id "Mechanical:MountingHole")
+    (at 127.0 284.48 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "104488e6-2fd3-5b2c-aad4-fd4a4bfce03d")
+    (property "Reference" "H5"
+      (at 130.81 281.94 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "M3"
+      (at 130.81 287.02000000000004 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+      (at 127.0 289.56 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" "~"
+      (at 127.0 292.1 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (property "MPN" ""
+      (at 127.0 294.64000000000004 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (instances
+      (project "switched"
+        (path "/49684a6c-b845-544d-8f16-20497b773de6"
+          (reference "H5")
+          (unit 1)))))
+  (symbol
+    (lib_id "Mechanical:MountingHole")
+    (at 152.4 284.48 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "b11ff484-dea6-578f-9dff-5c1d0c57dbaf")
+    (property "Reference" "H6"
+      (at 156.21 281.94 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "M3"
+      (at 156.21 287.02000000000004 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+      (at 152.4 289.56 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" "~"
+      (at 152.4 292.1 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (property "MPN" ""
+      (at 152.4 294.64000000000004 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (instances
+      (project "switched"
+        (path "/49684a6c-b845-544d-8f16-20497b773de6"
+          (reference "H6")
+          (unit 1)))))
+  (symbol
+    (lib_id "Mechanical:MountingHole")
+    (at 175.26 284.48 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "a5c3137a-4ccf-5a58-bb92-d200929261dd")
+    (property "Reference" "H7"
+      (at 179.07 281.94 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "M3"
+      (at 179.07 287.02000000000004 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+      (at 175.26 289.56 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" "~"
+      (at 175.26 292.1 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (property "MPN" ""
+      (at 175.26 294.64000000000004 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (instances
+      (project "switched"
+        (path "/49684a6c-b845-544d-8f16-20497b773de6"
+          (reference "H7")
+          (unit 1)))))
+  (symbol
+    (lib_id "Mechanical:MountingHole")
+    (at 200.66 284.48 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "cf95db5f-3790-5d35-9e9a-fc36ef7afb6e")
+    (property "Reference" "H8"
+      (at 204.47 281.94 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Value" "M3"
+      (at 204.47 287.02000000000004 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" "MountingHole:MountingHole_3.2mm_M3"
+      (at 200.66 289.56 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (property "Datasheet" "~"
+      (at 200.66 292.1 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (property "MPN" ""
+      (at 200.66 294.64000000000004 0)
+      (effects hide
+        (font
+          (size 1.27 1.27))))
+    (instances
+      (project "switched"
+        (path "/49684a6c-b845-544d-8f16-20497b773de6"
+          (reference "H8")
+          (unit 1)))))
+  (symbol
     (lib_id "power:PWR_FLAG")
     (at 137.16 284.48 0)
     (unit 1)

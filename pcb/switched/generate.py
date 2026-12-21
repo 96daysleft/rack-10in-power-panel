@@ -47,6 +47,7 @@ REG = "Converter_DCDC:Converter_DCDC_RECOM_R-78B-2.0_THT"
 HOLE = "MountingHole:MountingHole_3.2mm_M3"
 USBC = "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal"
 USBC_Y = 184 - 3.4      # receptacle origin: its PCB-edge line (y + 3.4) on the rear edge
+USB_HOLE_Y = 180.0      # USB clamp screw holes, between every second pair of ports
 JACK = "Connector_BarrelJack:BarrelJack_CUI_PJ-063AH_Horizontal"
 T2 = "Connector_Generic:Conn_01x02"
 
@@ -78,6 +79,11 @@ PARTS = {
     "H2": ("Mechanical:MountingHole", "M3", HOLE, (293, 103, 0), (35, 178)),
     "H3": ("Mechanical:MountingHole", "M3", HOLE, (103, 181.5, 0), (50, 178)),
     "H4": ("Mechanical:MountingHole", "M3", HOLE, (293, 181.5, 0), (65, 178)),
+    # USB clamp: M3 holes between CH1/2, 3/4, 5/6, 7/8 at the rear edge. A printed bar
+    # screws down over the USB-C row through these into tray standoffs, so cable
+    # forces go into the tray instead of the receptacle's solder joints.
+    **{f"H{5 + i}": ("Mechanical:MountingHole", "M3", HOLE, (CH_X0 + CH_P * 2 * i + 19, USB_HOLE_Y, 0), (80 + 15 * i, 178))
+       for i in range(4)},
     "#FLG01": ("power:PWR_FLAG", "PWR_FLAG", None, None, (85, 178)),
     "#FLG02": ("power:PWR_FLAG", "PWR_FLAG", None, None, (100, 178)),
 }
@@ -93,7 +99,7 @@ MPN = {
 }
 OPTIONAL = set()
 NO_CONNECT = []
-NO_BOM = {"H1", "H2", "H3", "H4"}
+NO_BOM = {f"H{i}" for i in range(1, 9)}
 NETS = {
     "VIN": [("J18", "1"), ("F1", "1")],
     "+12V": [("F1", "2"), ("F10", "1"), ("D10", "1"), ("C17", "1"), ("R1", "2"), ("#FLG02", "1")],

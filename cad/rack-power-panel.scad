@@ -109,6 +109,11 @@ vent_jack_gap = 4;    // keep vents this far from a front jack
 sw_off      = [-93, -99.5];  // KiCad -> tray: board centred in the tray, front edge flush with the panel
 sw_size     = [196, 84];
 sw_holes    = [[103, 121], [293, 103], [103, 181.5], [293, 181.5]];  // H1 sits behind the DC jack
+sw_usb_cx   = [for (k = [0 : 7]) 133.5 + 21 * k];                      // USB-C centres (KiCad x)
+sw_clamp_holes = [for (i = [0 : 3]) [144 + 42 * i, 180]];             // H5-H8, between port pairs
+sw_usb_h    = 3.2;           // USB-C receptacle top above the board (GCT USB4125: 3.16; clamp presses on it)
+sw_usb_y    = [176.2, 183.6];// clamp bar span (KiCad y): receptacle body to just inside the rear edge
+sw_clamp_t  = 3.0;           // clamp bar thickness above the receptacles
 sw_led_x    = concat([121.73], [for (k = [0 : 7]) 138.73 + 21 * k]); // PWR, then CH1-8 lens centres
 sw_led_h    = 6.0;           // LED lens centre above the board top (footprint Z = 6.0)
 sw_led_d    = 3.2;           // 3 mm LED
@@ -130,7 +135,8 @@ is_six_pcb = role == "six-pcb";
 is_switched = role == "switched";
 board_top  = floor_t + standoff_h + 1.6;          // top of a board on the standoffs
 function sw_t(p) = [p[0] + sw_off[0], p[1] + sw_off[1]];  // switched board KiCad -> tray
-board_holes = is_six_pcb ? pcb6_holes : is_switched ? [for (h = sw_holes) sw_t(h)] : [];
+board_holes = is_six_pcb ? pcb6_holes : is_switched ? [for (h = concat(sw_holes, sw_clamp_holes)) sw_t(h)] : [];
+part        = "all";         // "all" = panel + tray; "usb_clamp" = the switched board's USB clamp bar
 has_input  = is_main || is_six || is_six_pcb;  // DC jack, rocker (and a fuse: loose or on the board)
 buck_pos   = is_six ? [for (y = buck6_y, x = buck6_x) [x, y]]
            : is_six_pcb || is_switched ? [] : [for (x = buck_x) [x, buck_y]];
@@ -254,5 +260,34 @@ module tray() {
     }
 }
 
-front_panel();
-tray();
+// USB clamp bar for the switched board, in its fitted position (tray coordinates).
+// It lies on top of the 8 USB-C receptacles and screws down through the board's
+// H5-H8 into the tray standoffs below (M3 x 12, heads in the counterbores), so a
+// cable being pulled or levered loads the tray, not the receptacle's solder joints.
+module usb_clamp() {
+    x0 = sw_t([sw_usb_cx[0] - 7, 0])[0];
+    x1 = sw_t([sw_usb_cx[7] + 7, 0])[0];
+    y0 = sw_t([0, sw_usb_y[0]])[1];
+    y1 = sw_t([0, sw_usb_y[1]])[1];
+    yc = sw_t([0, sw_clamp_holes[0][1]])[1];
+    difference() {
+        union() {
+            translate([x0, y0, board_top + sw_usb_h]) cube([x1 - x0, y1 - y0, sw_clamp_t]);
+            // feet down to the board around each screw
+            for (h = sw_clamp_holes) translate([sw_t(h)[0] - 3.5, y0, board_top]) cube([7, y1 - y0, sw_usb_h + 0.01]);
+        }
+        for (h = sw_clamp_holes) {
+            q = sw_t(h);
+            translate([q[0], q[1], board_top - 1]) cylinder(d = 3.4, h = 20, $fn = 24);                      // M3 clearance
+            translate([q[0], q[1], board_top + sw_usb_h + sw_clamp_t - 2.2]) cylinder(d = 6.2, h = 5, $fn = 32); // head counterbore
+        }
+    }
+}
+
+if (part == "usb_clamp") {
+    // print orientation: flat top on the bed, feet up
+    translate([0, 0, board_top + sw_usb_h + sw_clamp_t]) mirror([0, 0, 1]) usb_clamp();
+} else {
+    front_panel();
+    tray();
+}

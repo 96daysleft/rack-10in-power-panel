@@ -42,7 +42,7 @@ Why this order:
 | Middle | 8 blade fuses, the +12 V bus (2.5 mm trace), 8 regulators with input and output caps |
 | Rear edge | `12V AUX` Phoenix MSTBA 5.08 mm header (rear-left) and `OUT1`–`OUT8` power-only USB-C receptacles |
 | GND | Solid B.Cu pour |
-| Mounting | 4 × M3 at the corners (3 mm in from each edge) |
+| Mounting | 4 × M3 at the corners (3 mm in from each edge), plus 4 × M3 (H5–H8) between the USB-C port pairs for the USB clamp bar |
 
 Channel pitch is 21 mm. The input section takes the first 25 mm on the left.
 
@@ -64,6 +64,9 @@ Channel pitch is 21 mm. The input section takes the first 25 mm on the left.
 - **CC pull-ups:** each port has 22 kΩ from CC1 and CC2 to 5 V, which advertises **1.5 A** to a USB-C device. It doesn't matter for a USB-C to micro-USB cable, since the Pi 3B+ ignores CC, but it keeps the port well-behaved if you later plug in a USB-C device such as a Pi 4.
 - **VBUS is always live** while the channel's rocker is on. There is no USB-C source controller, so the port can't detect what's plugged in. **Only plug in devices that take power.** Never run a USB-C to USB-C cable to a laptop, charger or powered hub, because it could push its own power back into the board.
 - **Cables for a Pi 3B+:** the regulator outputs a fixed 5.0 V, and a Pi 3B+ flags under-voltage below about 4.63 V. That leaves only about 0.35 V for the cable, so use **short (≤ 30 cm) cables sold for charging**, with thick power wires. Thin 1 m data cables will drop too much. After bring-up, `vcgencmd get_throttled` should return `0x0`.
+- **USB clamp bar:** a printed bar ([`cad/switched-usb-clamp.scad`](../cad/switched-usb-clamp.scad)) lies across all 8 receptacles and screws down with 4 × **M3 × 12** through H5–H8 into tray standoffs with heat-set inserts. When a cable is pulled or levered sideways, the load goes through the bar into the tray instead of tearing the receptacle's SMD pins off the pads. Each port is at most 10.5 mm from a screw. Its underside sits 3.2 mm above the board (`sw_usb_h`, GCT USB4125: 3.16 mm), so it presses lightly on the shells. If your print is loose, add a strip of 0.5 mm foam tape under it; if it rocks on the feet, sand the feet. Print it flat side down, no supports, as exported.
+
+  ![USB clamp bar (orange) over the USB-C row, inside the rear wall](switched-usb-clamp.png)
 - **Pi 4 later?** A Pi 4 wants 5 V 3 A. The R-78B is a 2 A part, so you'd fit a 3 A regulator with the same pinout, and could raise the CC pull-ups to 10 kΩ (advertising 3 A).
 
 ### 12 V AUX output
@@ -115,9 +118,10 @@ The regulators can deliver more than the brick can supply (8 × 10 W). **The bri
   - LED holes are 16.1 mm above the tray's underside: 2.5 mm floor + 6 mm standoff + 1.6 mm board + 6 mm LED height.
   - Lens centres sit at panel x = 67.7 + 21·k mm for CH1–8, and 50.7 mm for PWR (barrel jack hole at 35.6 mm).
 - **Rear wall:** has an open-top window, 13 mm wide, at the 12 V AUX plug and at each USB-C port. The window bottoms sit 3.5 mm below the board's top surface (`sw_win_drop`), because a USB-C plug's overmould hangs below the receptacle. Plugs pass through the wall and the cables leave straight out the back.
+- **Standoffs:** 8 in total. 4 at the board corners, and 4 more along the rear edge under H5–H8 for the USB clamp bar. These also stop the rear edge flexing when you plug in a cable.
 - **Side walls:** each has vertical vent slots beside the regulator row, for 4–5 W of regulator heat. Print in PETG.
 
-Fit check with stand-ins for the tall parts, the rockers and their leads, and the brick plug ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
+Fit check with stand-ins for the tall parts, the rockers and their leads, the brick plug and the USB clamp bar (orange) ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
 
 ![Switched board in the tray, from the rear](switched-assembly.png)
 
@@ -144,7 +148,7 @@ It regenerates the KiCad files from `generate.py`, runs ERC and DRC (with schema
 
 ## Open questions / next steps
 
-1. **Test print:** print a thin strip of the front panel to check the rocker cutouts (and the clip grip at 2 mm), the jack hole and the LED holes against the real board on its standoffs.
+1. **Test print:** print a thin strip of the front panel to check the rocker cutouts (and the clip grip at 2 mm), the jack hole and the LED holes against the real board on its standoffs. Print the USB clamp bar early too, and check that it bears on the receptacle shells without bowing the board.
 2. **Part numbers:** check them against the PCBWay/LCSC quote. That covers the GCT USB4125 (its exact suffix sets the plating and packaging) and the Phoenix MSTBA 2,5/2-G-5,08 header with its MSTB 2,5/2-ST-5,08 plug for the AUX output.
 5. **Blown-fuse indicator (optional):** a red LED plus resistor across each fuse would show "fuse blown" separately from "switch off". It only lights when the rocker is on, and it would need a second panel hole per channel.
 6. **USB-C source controller (optional):** a VBUS switch that turns on only when a device is detected would make the ports properly USB-C compliant and safe against back-feed.

@@ -120,6 +120,6 @@ References match `pcb/switched/switched.kicad_sch`. `pcb/switched/build.sh` also
 | J2–J9 | 8 | JST B2B-XH-A (switch leads) | THT |
 | J18 | 1 | CUI PJ-063AH barrel jack, 5.5 × 2.0 mm, 8 A (takes 5.5×2.1 brick plugs) | THT |
 
-**Off-board:** 8 × mini rocker switches, 12 V 20 A, T85, 2-pin SPST (KCD1-style snap-in, 13 × 19 mm cutout), each on a 2-wire JST-XH lead with 4.8 mm **90° flag** receptacles. The 12 V brick plugs into the J18 barrel jack through the front panel. You also need 8 **short (≤ 30 cm) USB-C to micro-USB charging cables** and the GS308's barrel pigtail wired into the J19 plug, 4 × M3 × 6 screws + 4 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`, PETG).
+**Off-board:** 8 × mini rocker switches, 12 V 20 A, T85, 2-pin SPST (KCD1-style snap-in, 13 × 19 mm cutout), each on a 2-wire JST-XH lead with 4.8 mm **90° flag** receptacles. The 12 V brick plugs into the J18 barrel jack through the front panel. You also need 8 **short (≤ 30 cm) USB-C to micro-USB charging cables** and the GS308's barrel pigtail wired into the J19 plug, 4 × M3 × 6 screws for the board corners, 4 × M3 × 12 screws for the USB clamp bar, 8 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`) and USB clamp bar (`cad/switched-usb-clamp.scad`), all PETG.
 
 **Rough cost:** about $70–110 in parts (the eight R-78Bs are most of it) plus board and assembly. Get a quote for 5.
