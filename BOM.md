@@ -18,7 +18,7 @@ Prices are rough USD estimates (late 2026) and vary by vendor.
 | 1 | KCD1-style snap-in rocker, ≥ 5 A at 12 V DC | 19.4 × 13.1 mm cutout | $1 |
 | 1 | 5 mm LED + ~1 kΩ resistor (optional) | Power indicator, run off 12 V | $1 |
 | 6 | Wago 221-415 (5-port) | Three per rail | $8 |
-| 8 | 2 A axial pigtail fuse | One in each module's + lead | varies |
+| 8 | 2 A **slow-blow** axial pigtail fuse, rated ≥ 32 V DC | One soldered into each module's + lead, under heat-shrink. A few spares help, since a blown one has to be cut out | varies |
 | 1 | Male 5.5×2.1 mm barrel pigtail | Powers the GS308. Check it's center-positive | $2 |
 | 8 | USB-C to micro-USB cable, ≤ 30 cm | Must have the 5.1 kΩ CC resistor ([make your own](docs/usb-c-cables.md)) | varies |
 | — | 18 AWG and 20 AWG red/black wire, heat-shrink | | $10 |

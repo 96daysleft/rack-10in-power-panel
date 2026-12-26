@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222">
+  <title>Wiring for one PD module, with a 2 A slow-blow fuse in the + lead</title>
+  <rect width="900" height="330" fill="#fff"/>
+  <text x="24" y="32" font-size="19" font-weight="bold">Wiring for one PD module (repeat for all 8)</text>
+
+  <!-- wires -->
+  <g fill="none" stroke-width="6" stroke-linecap="round">
+    <path d="M130 120H225M425 120H600" stroke="#d22"/>
+    <path d="M130 240H600" stroke="#222"/>
+    <path d="M758 180H800" stroke="#777"/>
+  </g>
+
+  <!-- Wagos -->
+  <g stroke="#666" stroke-width="2">
+    <rect x="24" y="90" width="106" height="60" rx="5" fill="#fbe3e3"/>
+    <rect x="24" y="210" width="106" height="60" rx="5" fill="#e4e4e4"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="77" y="116" font-weight="bold">+12 V</text><text x="77" y="136">Wago</text>
+    <text x="77" y="236" font-weight="bold">GND</text><text x="77" y="256">Wago</text>
+  </g>
+
+  <!-- fuse in heat-shrink -->
+  <rect x="215" y="98" width="220" height="44" rx="10" fill="#fff3bf" stroke="#c90" stroke-width="2" stroke-dasharray="7 4"/>
+  <path d="M225 120H425" stroke="#999" stroke-width="3"/>
+  <rect x="275" y="106" width="100" height="28" rx="7" fill="#ffc91a" stroke="#865f00" stroke-width="2"/>
+  <circle cx="240" cy="120" r="6" fill="#888"/><circle cx="410" cy="120" r="6" fill="#888"/>
+  <text x="325" y="125" text-anchor="middle" font-weight="bold">2 A</text>
+  <text x="325" y="66" text-anchor="middle" font-weight="bold">Slow-blow axial fuse, ≥ 32 V DC</text>
+  <text x="325" y="86" text-anchor="middle" font-size="13">fits either way round</text>
+  <text x="325" y="162" text-anchor="middle" font-size="13">heat-shrink over the fuse and both solder joints</text>
+  <text x="172" y="106" text-anchor="middle" font-size="13">short</text>
+  <text x="512" y="106" text-anchor="middle" font-size="13">red, 20 AWG</text>
+  <text x="365" y="228" text-anchor="middle" font-size="13">black, 20 AWG, no fuse</text>
+
+  <!-- module -->
+  <rect x="590" y="90" width="150" height="180" rx="6" fill="#2e8b57" stroke="#1c5a38" stroke-width="2"/>
+  <circle cx="604" cy="120" r="8" fill="#f3d27a"/><circle cx="604" cy="240" r="8" fill="#f3d27a"/>
+  <rect x="722" y="158" width="38" height="44" rx="6" fill="#ccc" stroke="#777" stroke-width="2"/>
+  <g fill="#fff"><text x="622" y="126" font-size="20" font-weight="bold">+</text><text x="622" y="246" font-size="20" font-weight="bold">−</text>
+  <text x="664" y="176" text-anchor="middle" font-weight="bold">PD module</text><text x="664" y="196" text-anchor="middle" font-size="13">USB-C out</text></g>
+  <rect x="800" y="150" width="76" height="60" rx="5" fill="#e8f0fa" stroke="#668" stroke-width="2"/>
+  <text x="838" y="185" text-anchor="middle" font-weight="bold">Pi</text>
+  <text x="24" y="308" font-size="14">Match + and − to the markings on your module: the pads may be the other way up from this drawing.</text>
+</svg>

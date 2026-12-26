@@ -23,6 +23,9 @@ module leads(i) {
     k = i < 2 ? i + 3 : i < 5 ? i : i - 3;
     p = pd_wago_pos[n];  g = pd_wago_pos[3 + n];
     wire([[x + 1, pd_y0 + 2, pd_z0 + 2], [x + 6, pd_y0 - 5, 8], [p[0] - 8 + 4 * k, 36, 7], [p[0] - 8 + 4 * k, 30, 7]], "red");
+    // 2 A slow-blow axial fuse in heat-shrink, on the red lead near the Wago
+    a = [p[0] - 8 + 4 * k, 36, 7];  d = [x + 6, pd_y0 - 5, 8] - a;  u = d / norm(d);
+    wire([a + 1 * u, a + 13 * u], [1, 0.8, 0.1], 3.2);
     wire([[x + 1, pd_y0 + 2, pd_z1 - 2], [x + 6, pd_y0 - 7, 14], [g[0] - 8 + 4 * k, 38, 11], [g[0] - 8 + 4 * k, 30, 7]], BLK);
 }
 

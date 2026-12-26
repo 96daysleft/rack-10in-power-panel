@@ -10,7 +10,7 @@ A 3D-printable 1U power panel for a 10" rack. Eight off-the-shelf USB-C PD modul
 
 ```
 Brick 12V ─► front DC jack ─► 5A fuse ─► rocker ─► 3× Wago 221-415 per rail ─┬─► GS308 (12 V direct)
-                                                                            └─► 2A fuse ─► PD module (×8) ─► USB-C to micro-USB ─► Pi
+                                                                            └─► 2A slow-blow ─► PD module (×8) ─► USB-C to micro-USB ─► Pi
 ```
 
 ![Top view (front panel at the bottom)](docs/pd-assembly-top.png)
@@ -32,7 +32,15 @@ Ports on the three Wagos of each rail:
 | B | Link to A, link to C, modules 3–5 | Link to A, link to C, modules 3–5 |
 | C | Link to B, panel LED (through 1 kΩ), modules 6–8 | Link to B, panel LED, modules 6–8 |
 
-- **Module fuses:** there's no room for eight inline blade holders. Solder a 2 A axial pigtail fuse, in heat-shrink, into each module's + lead, so one shorted module doesn't blow the 5 A main fuse.
+- **Module fuses:** there's no room for eight inline blade holders. Solder a **2 A slow-blow axial pigtail fuse, rated 32 V DC or higher**, into each module's + lead, so one shorted module is less likely to take down the rest.
+  - **Why this type:** a Pi 3B+ draws only about 0.6 A at 12 V, so 2 A leaves plenty of room. Slow-blow ignores the surge when a module powers up.
+  - **Fitting:** put it close to the Wago so it protects most of the wire. It works either way round. Cover the fuse and both joints with heat-shrink.
+  - **Limits:** a blown fuse has to be cut out and replaced. In a hard short the brick may shut down before the fuse blows, and everything stays off until you disconnect the bad module.
+
+![One module's wiring: the 2 A slow-blow fuse goes in the red wire, close to the +12 V Wago](docs/module-fuse.svg)
+
+The fuses are the yellow sleeves on the red wires in the pictures above.
+
 - **Wire:** 18 AWG for the input and links, 20 AWG or thicker for the modules.
 - **Pi cables:** USB-C to micro-USB, 30 cm or shorter, **with the 5.1 kΩ CC resistor**. Store-bought cables have it. To make your own, see [`docs/usb-c-cables.md`](docs/usb-c-cables.md).
 
