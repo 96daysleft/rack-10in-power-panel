@@ -8,7 +8,7 @@
 // Changed 2026-12-26 by jerky676: rewritten in OpenSCAD, 8 modules instead of 5,
 // no carrier PCB. Port windows open at the top. Added floor rails, front stops, screw-down M3 clamps and vents.
 //
-// Included by rack-power-panel.scad (role = "pd"). Coordinates are the tray's:
+// Included by pd-panel.scad. Coordinates are the tray's:
 // x along the panel, y to the rear, z up. Parts face -x, USB-C faces the rear.
 
 /* [PD module] MEASURE YOURS, then print pd-test.scad first */

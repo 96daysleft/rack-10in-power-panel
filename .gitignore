@@ -3,11 +3,5 @@
 *.gcode
 cad/out/
 
-# KiCad build output and temp files
-pcb/out/
-*.lck
-*-backups/
-fp-info-cache
-_autosave-*
-*.kicad_prl
-pcb/switched/out/
+# Leftover KiCad output from the archived boards (archive/pre-pd-panel)
+pcb/
