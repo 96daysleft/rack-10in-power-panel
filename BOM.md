@@ -127,3 +127,17 @@ References match `pcb/switched/switched.kicad_sch`. `pcb/switched/build.sh` also
 **Off-board:** 1 × mini rocker switch, 12 V 20 A, T85, 2-pin SPST (KCD1-style snap-in, 13 × 19 mm cutout), wired into the J20 plug with 18 AWG leads and 4.8 mm **90° flag** receptacles. The 12 V brick plugs into the J18 barrel jack through the front panel. You also need 8 **short (≤ 30 cm) USB-C to micro-USB charging cables** and the GS308's barrel pigtail wired into the J19 plug, 4 × M3 × 6 screws for the board corners, 4 × M3 × 12 screws for the USB clamp bar, 8 × M3 heat-set inserts for the tray standoffs, and the printed panel + tray (`cad/switched-panel.scad`) and USB clamp bar (`cad/switched-usb-clamp.scad`), all PETG.
 
 **Rough cost:** about $70–110 in parts (the eight R-78Bs are most of it; the sockets add a few dollars) plus board and assembly. Get a quote for 5.
+
+## PD panel (8 USB-C PD modules, no PCB, draft)
+
+Start from the main module list, then change these:
+
+| Change | Part | Notes |
+|---|---|---|
+| drop | Buck converters, micro-USB pigtails, Wago 221-413, XT30 pigtail | |
+| 8 | PD65W USB-C module, **8–30 V input**, bare solder pads, about 32 × 20 mm | Measure before printing |
+| 8 | 2 A axial pigtail fuse + heat-shrink | One in each module's + lead |
+| 6 | Wago 221-415 | Three per rail |
+| 8 | Short (≤ 30 cm) USB-C to micro-USB cable | Must have the 5.1 kΩ CC resistor |
+| 10 | M3 × 8 screw + M3 heat-set insert | Module bar 3, Wago bar 3, fuse strap 2, GS308 lead strap 2. Replaces the zip ties |
+| — | Printed panel + tray (`cad/pd-panel.scad`) and clamps (`cad/pd-clamps.scad`) | PETG. Print `cad/pd-test.scad` first |

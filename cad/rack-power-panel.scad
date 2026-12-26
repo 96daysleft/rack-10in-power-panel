@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CERN-OHL-S-2.0
 // 10-inch rack, 1U power panel for Raspberry Pi 3B+ nodes + Netgear GS308
 //
 // Four roles share this file (set `role`):
@@ -34,7 +35,7 @@
 $fn = 48;
 
 /* [Module] */
-role             = "main"; // [main, expansion, six, six-pcb, switched]
+role             = "main"; // [main, expansion, six, six-pcb, switched, pd]
 expansion_rocker = true;   // expansion only: local on/off switch for its Pis
 
 /* [Rack] */
@@ -136,17 +137,20 @@ is_main    = role == "main";
 is_six     = role == "six";
 is_six_pcb = role == "six-pcb";
 is_switched = role == "switched";
+is_pd      = role == "pd";
+include <pd-holder.scad>   // on-edge USB-C PD module cradles (role = "pd")
 board_top  = floor_t + standoff_h + 1.6;          // top of a board on the standoffs
 function sw_t(p) = [p[0] + sw_off[0], p[1] + sw_off[1]];  // switched board KiCad -> tray
 board_holes = is_six_pcb ? pcb6_holes : is_switched ? [for (h = concat(sw_holes, sw_clamp_holes)) sw_t(h)] : [];
-part        = "all";         // "all" = panel + tray; "usb_clamp" = the switched board's USB clamp bar
-has_input  = is_main || is_six || is_six_pcb;  // DC jack, rocker (and a fuse: loose or on the board)
+part        = "all";         // "all" = panel + tray; "usb_clamp" = the switched board's USB clamp bar; "pd_clamps", "pd_test" = see pd-holder.scad
+has_input  = is_main || is_six || is_six_pcb || is_pd;  // DC jack, rocker (and a fuse: loose or on the board)
 buck_pos   = is_six ? [for (y = buck6_y, x = buck6_x) [x, y]]
-           : is_six_pcb || is_switched ? [] : [for (x = buck_x) [x, buck_y]];
-wagos      = is_six ? wago6_pos : is_six_pcb || is_switched ? [] : [wago_pos];  // all 221-415
+           : is_six_pcb || is_switched || is_pd ? [] : [for (x = buck_x) [x, buck_y]];
+wagos      = is_six ? wago6_pos : is_pd ? pd_wago_pos : is_six_pcb || is_switched ? [] : [wago_pos];  // all 221-415
 tray_x0 = (panel_w - tray_w) / 2;
 notch_x = is_main ? concat([link_x, gs308_x], buck_x)
         : is_six || is_six_pcb ? concat([gs308_x], pi6_notch_x)
+        : is_pd ? [pd_gs308_x]
         : is_switched ? []           // rear windows instead, see sw_plug_x
         :           concat([in_x], buck_x);
 
@@ -228,10 +232,12 @@ module tray() {
             for (b = buck_pos) translate([b[0], b[1], 0]) pocket(buck_in);
             for (w = wagos) translate([w[0], w[1], 0]) pocket(wago_in);
             if (is_main) translate([wago2_pos[0], wago2_pos[1], 0]) pocket(wago2_in);
+            if (is_pd) { for (x = pd_x) pd_cradle(x); for (x = pd_posts) pd_post(x); pd_clamp_posts(); }
             for (h = board_holes) translate([h[0], h[1], 0]) cylinder(d = standoff_d, h = floor_t + standoff_h);
         }
         // heat-set insert holes (blind, from the top)
             for (h = board_holes) translate([h[0], h[1], 1]) cylinder(d = standoff_hole, h = floor_t + standoff_h);
+        if (is_pd) { for (x = pd_x) { pd_window(x); pd_vents(x); } for (x = pd_posts) pd_post_hole(x); pd_clamp_cuts(); }
         // cable exit notches (open from the top)
         for (x = notch_x)
             translate([x - notch_w / 2, tray_d - wall_t - 1, wall_h - notch_depth])
@@ -247,12 +253,12 @@ module tray() {
         }
         // zip-tie slots
         for (b = buck_pos) zip_pair(b, buck_in);
-        for (w = wagos) zip_pair(w, wago_in);
+        if (!is_pd) for (w = wagos) zip_pair(w, wago_in);   // pd: M3 clamp bar instead
         if (has_input) {
             // DC input jack in the rear wall (rear option)
             if (jack_side == "rear")
                 translate([jack_x, tray_d + 1, jack_z]) rotate([90, 0, 0]) cylinder(d = jack_d, h = wall_t + 2);
-            if (!is_six_pcb)  // inline fuse tie-down (the carrier board has its own fuse)
+            if (!is_six_pcb && !is_pd)  // inline fuse tie-down (six-pcb: fuse on the board; pd: M3 strap)
                 for (dy = [-6, 6]) translate([fuse_pos[0], fuse_pos[1] + dy, 0]) zip_slot_cut();
         }
         if (is_main) {
@@ -291,6 +297,10 @@ module usb_clamp() {
 if (part == "usb_clamp") {
     // print orientation: flat top on the bed, feet up
     translate([0, 0, board_top + sw_usb_h + sw_clamp_t]) mirror([0, 0, 1]) usb_clamp();
+} else if (part == "pd_clamps") {
+    pd_clamps_print();
+} else if (part == "pd_test") {
+    pd_test();
 } else {
     front_panel();
     tray();
