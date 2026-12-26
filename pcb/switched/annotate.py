@@ -25,16 +25,16 @@ LEFT = [
     ("TVS: surges, and blows the\nmain fuse if wired backwards", (114.5, 140), 137),
     ("Main fuse 5 A", (116, 151.7), 150),
     ("AUX fuse 1 A", (116, 159.3), 160),
-    ("12 V AUX out for the GS308\n(not switched)", (119.5, 179), 174),
+    ("12 V AUX out for the GS308", (119.5, 179), 174),
 ]
 X8 = 125 + 21 * 7
 RIGHT = [
-    ("Status LED, lit = output OK\n(shows through the panel)", (X8 + 13.7, 104), 98),
-    ("Switch header to panel rocker", (X8 + 6.3, 108), 112),
+    ("Main rocker header (12 A plug):\nswitches the whole +12 V bus", (136, 105), 102),
     ("2 A blade fuse", (X8 + 10, 126.3), 124),
     ("+12 V bus", (X8 + 15, 133), 134),
     ("5 V regulator, 7805 pinout\n(socket it for easy swaps)", (X8 + 10.1, 148), 149),
-    ("USB-C 5 V out (power only)\nto a USB-C→micro-USB cable", (X8 + 8.5, 181), 172),
+    ("USB-C controller (TPS25810):\nVBUS only with a device, 1.5 A", (X8 + 8.5, 159), 160),
+    ("USB-C 5 V out (power only)\nto a USB-C→micro-USB cable", (X8 + 8.5, 181), 174),
 ]
 
 
@@ -90,11 +90,11 @@ def main():
             d.line([(anchor_x, py), (tx, ty)], fill=lead, width=3)
             d.ellipse([tx - 7, ty - 7, tx + 7, ty + 7], fill=lead, outline=(255, 255, 255), width=2)
 
-    d.text((40, 30), "Switched board v0.2: 8 channels of fuse, rocker, 5 V regulator, LED and USB-C", font=fb, fill=ink)
+    d.text((40, 30), "Switched board v0.3: main rocker, 8 channels of fuse, 5 V regulator, USB-C controller and port", font=fb, fill=ink)
     d.text((40, 80), "196 × 84 mm, 2-layer. Input section on the left; CH1-CH8 are identical columns at a 21 mm pitch.",
            font=f, fill=(90, 90, 90))
     cx = ml + crop.width / 2
-    for text, y in (("FRONT EDGE: panel side (LEDs, switch leads)", mt - 34), ("REAR EDGE: USB-C outputs + 12 V AUX", mt + crop.height + 12)):
+    for text, y in (("FRONT EDGE: panel side (DC jack, PWR LED, main rocker lead)", mt - 34), ("REAR EDGE: USB-C outputs + 12 V AUX", mt + crop.height + 12)):
         tw = d.textlength(text, font=fs)
         d.text((cx - tw / 2, y), text, font=fs, fill=(60, 110, 60))
     out.convert("RGB").save(DST)

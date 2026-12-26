@@ -5,10 +5,12 @@ Single source of truth: PARTS (symbol, footprint, placement), NETS and ROUTES be
 Writes switched.kicad_sch, .kicad_pcb and .kicad_pro next to this file.
 
 Signal chain (see ../../docs/switched-board.md):
-  12 V IN (5.5x2.1 barrel jack J18 through the front panel) -> main fuse -> TVS -> +12 V bus
-  per channel: blade fuse -> panel switch (JST-XH lead) -> 78xx-footprint buck
-               -> output LED -> USB-C receptacle (5 V only, power-only, 22k Rp on CC)
-  plus a fused, unswitched 12 V AUX output (J19, pluggable) for the GS308
+  12 V IN (5.5x2.1 barrel jack J18 through the front panel) -> main fuse -> TVS
+      -> main panel rocker (J20, pluggable) -> +12 V bus
+  per channel: blade fuse -> 78xx-footprint buck (always on; no per-channel switch or LED)
+               -> TPS25810 Type-C source controller (VBUS off until a device's Rd is seen,
+                  1.5 A advertisement and limit, no back-feed) -> power-only USB-C receptacle
+  plus a fused 12 V AUX output (J19, pluggable) for the GS308, ahead of the rocker
 
 Run via build.sh (it clears the desktop app's environment and runs ERC/DRC).
 Requires KiCad 8+ (pcbnew Python module, stock libraries).
@@ -22,7 +24,7 @@ import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "switched"
-TITLE, REV = "Rack power board, eight switched + fused USB-C channels", "0.2"
+TITLE, REV = "Rack power board, eight fused USB-C channels", "0.3"
 SYM_DIR = os.environ.get("KICAD_SYMBOL_DIR", "/usr/share/kicad/symbols")
 FP_DIR = os.environ.get("KICAD_FOOTPRINT_DIR", "/usr/share/kicad/footprints")
 
@@ -32,7 +34,6 @@ NCH = 8                 # channels
 CH_X0, CH_P = 125.0, 21.0  # first channel's left edge, channel pitch
 BUS_Y = 133.0           # +12 V bus (F.Cu)
 LED_Y = 112.5           # right-angle LED pin row (lens reaches the front edge)
-SW_Y = 108.0            # switch header pin row
 FUSE_Y = 128.0          # channel fuse (pad row nearest the bus)
 CAP_Y = 141.0
 REG_Y = 145.0           # regulator pin row
@@ -42,7 +43,7 @@ R0805, C1206 = "Resistor_SMD:R_0805_2012Metric", "Capacitor_SMD:C_1206_3216Metri
 LED_RA = "LED_THT:LED_D3.0mm_Horizontal_O6.35mm_Z6.0mm"
 FUSE = "Fuse:Fuseholder_Blade_Mini_Keystone_3568"
 PLUG = "Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Horizontal"
-JST = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
+PLUG_V = "Connector_Phoenix_MSTB:PhoenixContact_MSTBVA_2,5_2-G-5,08_1x02_P5.08mm_Vertical"
 REG = "Converter_DCDC:Converter_DCDC_RECOM_R-78B-2.0_THT"
 HOLE = "MountingHole:MountingHole_3.2mm_M3"
 USBC = "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal"
@@ -53,11 +54,13 @@ T2 = "Connector_Generic:Conn_01x02"
 
 MPN_PLUG = "Phoenix Contact 1757242 (MSTBA 2,5/2-G-5,08) header; mating plug 1757019 (MSTB 2,5/2-ST-5,08)"
 MPN_FUSE = "Keystone 3568 mini blade fuse holder"
-MPN_JST = "JST B2B-XH-A (mates XHP-2 + SXH-001T-P0.6 or a pre-crimped XH lead)"
 MPN_CIN = "Murata GRM31CR71E106KA12L or equiv. (10uF 25V X7R 1206)"
 MPN_COUT = "Murata GRM31CR61E226KE15L or equiv. (22uF 25V X5R 1206; 25 V so the 12 V bypass is safe)"
-MPN_R1K = "any 1k 1% 0805 thick film"
 MPN_LED = "any 3 mm green LED (or Dialight 551-0207F right-angle housing)"
+# The regulator is socketed by default so a module can be swapped without desoldering:
+# the fab fits the socket, the module is bought separately and plugged in.
+MPN_REG = ("3-pin 2.54 mm turned-pin SIP socket (Mill-Max 315 / Preci-Dip 315 style); "
+           "plug in a RECOM R-78B5.0-2.0 or any 5 V 7805-pinout buck, ordered separately")
 
 # --------------------------------------------------------------------------
 # Parts: ref -> (symbol, value, footprint, (x, y, rot_deg), schematic (x, y))
@@ -73,6 +76,9 @@ PARTS = {
     "F1": ("Device:Fuse", "5A mini blade", FUSE, (111, 150, 0), (45, 20)),
     "D10": ("Device:D_Zener", "SMCJ15A (TVS)", "Diode_SMD:D_SMC", (114.5, 140, 180), (70, 20)),
     "C17": ("Device:C_Polarized", "470uF 25V", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", (115, 126, 0), (90, 20)),
+    # Main rocker (off-board, on the front panel): a vertical 12 A Phoenix header, since the
+    # switch carries the whole bus (up to F1's 5 A); the plug goes in from above
+    "J20": (T2, "MAIN SW (panel rocker)", PLUG_V, (129, 107.5, 0), (150, 20)),
     "R1": ("Device:R", "2k2", R0805, (121, 117.5, 0), (110, 20)),
     "D1": ("Device:LED", "PWR green", LED_RA, (123, LED_Y, 180), (130, 20)),
     "H1": ("Mechanical:MountingHole", "M3", HOLE, (103, 121, 0), (20, 178)),  # behind the jack
@@ -94,15 +100,18 @@ MPN = {
     "F1": MPN_FUSE + " (+ 5 A mini blade fuse, e.g. Littelfuse 0297005)",
     "D10": "Littelfuse SMCJ15A (unidirectional TVS, 15 V standoff)",
     "C17": "Panasonic EEU-FR1E471 or equiv. (470uF 25V radial 10 mm, 5 mm pitch)",
+    "J20": "Phoenix Contact 1755736 (MSTBVA 2,5/2-G-5,08) header; mating plug 1757019 (MSTB 2,5/2-ST-5,08)",
     "R1": "any 2.2k 1% 0805 thick film",
     "D1": MPN_LED,
 }
 OPTIONAL = set()
 NO_CONNECT = []
+HIDE_REF = set()   # footprints whose silk reference would collide with a neighbour
 NO_BOM = {f"H{i}" for i in range(1, 9)}
 NETS = {
     "VIN": [("J18", "1"), ("F1", "1")],
-    "+12V": [("F1", "2"), ("F10", "1"), ("D10", "1"), ("C17", "1"), ("R1", "2"), ("#FLG02", "1")],
+    "+12V_F": [("F1", "2"), ("F10", "1"), ("D10", "1"), ("J20", "1")],   # fused, ahead of the rocker
+    "+12V": [("J20", "2"), ("C17", "1"), ("R1", "2"), ("#FLG02", "1")],
     "PWR_LED": [("R1", "1"), ("D1", "2")],
     "AUX12V": [("F10", "2"), ("J19", "1")],
     "GND": [("J19", "2"), ("J18", "2"), ("J18", "MP"), ("D10", "2"), ("C17", "2"), ("D1", "1"), ("#FLG01", "1")],
@@ -111,101 +120,134 @@ NETS = {
 W12, WCH, WS, WSN = 2.5, 1.0, 0.5, 0.25
 ROUTES = [
     # 12 V AUX: main-fuse output -> F10 -> J19 (rear)
-    ("+12V", WCH, [(120.92, 153.4), (121, 157.6)]),
-    ("+12V", WCH, [(121, 157.6), (121, 161)]),                 # fuse clip: join its two pads
+    ("+12V_F", WCH, [(120.92, 153.4), (121, 157.6)]),
+    ("+12V_F", WCH, [(121, 157.6), (121, 161)]),                 # fuse clip: join its two pads
     ("AUX12V", WCH, [(111.08, 157.6), (111.08, 161)]),        # fuse clip: join its two pads
     ("AUX12V", WCH, [(111.08, 161), (111.08, 166.5), (117, 169.5), ("pad", "J19", "1")]),
     ("VIN", W12, [("pad", "J18", "1"), (106.6, 146.6), ("pad", "F1", "1")]),  # front jack down the left edge
     ("VIN", W12, [(111, 150), (111, 153.4)]),                 # fuse clip: join its two pads
-    ("+12V", W12, [(120.92, 150), (120.92, 153.4)]),          # fuse clip: join its two pads
-    ("+12V", W12, [(120.92, 150), (120.92, BUS_Y)]),          # main fuse up to the bus
+    ("+12V_F", W12, [(120.92, 150), (120.92, 153.4)]),        # fuse clip: join its two pads
+    ("+12V_F", W12, [(120.92, 150), (120.92, 140)]),          # main fuse up to the TVS
+    # main fuse -> rocker header on B.Cu (under the bus), rocker -> bus on F.Cu
+    ("+12V_F", W12, [(120.92, 150), (124, 146.9), (124, 116), (129, 109), ("pad", "J20", "1")], "B"),
+    ("+12V", W12, [("pad", "J20", "2"), (134.08, BUS_Y)]),
     ("+12V", W12, [("pad", "C17", "1"), (115, BUS_Y), (CH_X0 + CH_P * (NCH - 1) + 15, BUS_Y)]),
-    ("+12V", W12, [("pad", "D10", "1"), (120.92, 140)]),
+    ("+12V_F", W12, [("pad", "D10", "1"), (120.92, 140)]),
     ("GND", WS, [("pad", "D10", "2"), ("via", 111.1, 143.2)]),
     ("+12V", WS, [("pad", "R1", "2"), (124, 119.5), (124, BUS_Y)]),
     ("PWR_LED", WS, [("pad", "R1", "1"), (120.46, 116), ("pad", "D1", "2")]),
 ]
 SILK = [  # (text, x, y, size_mm)
-    ("switched v0.2", 105.5, 167.8, 0.9),
+    ("switched v0.3", 105.5, 167.8, 0.9),
     ("+ 12V AUX -", 119.54, 168.5, 1.0),
     ("AUX 1A", 104.3, 159.3, 0.9),
     ("DC IN", 106.6, 116.2, 0.9),
     ("MAIN 5A", 104.5, 151.7, 0.9),
     ("PWR", 116, 107, 0.9),
+    ("MAIN SW", 131.5, 113.3, 0.9),
 ]
 
-# Eight identical channels: fuse -> switch header -> regulator -> LED -> pluggable output
+# Eight identical channels: fuse -> regulator -> TPS25810 USB-C source controller -> USB-C output
+TPS = "Package_DFN_QFN:Texas_RVC0020A_WQFN-20-1EP_3x4mm_P0.5mm_EP1.6x2.6mm"
+CP63 = "Capacitor_SMD:CP_Elec_6.3x5.8"
+C0603, C0805, R0603 = "Capacitor_SMD:C_0603_1608Metric", "Capacitor_SMD:C_0805_2012Metric", "Resistor_SMD:R_0603_1608Metric"
+TPS_Y = 159.0           # controller centre; rotated 270 so the IN pins face the regulator, OUT/CC face the USB-C
+MPN_TPS = "Texas Instruments TPS25810RVCR (USB Type-C DFP controller with 5 V power switch, WQFN-20 3x4 mm)"
+MPN_CBULK = "100uF 10V SMD aluminium electrolytic, 6.3 x 5.8 mm (e.g. Panasonic FK series)"
+MPN_CBYP = "100nF 16V X7R 0603"
+MPN_CVBUS = "10uF 10V X5R 0805 (e.g. Murata GRM21BR61A106KE19L) or equiv."
+MPN_RREF = "100k 1% 100 ppm 0603 thick film (TPS25810 REF: sets current limit and advertisement)"
 for k in range(NCH):
     n = k + 1
     x0 = CH_X0 + CH_P * k
-    f, jsw, u, cin, cout, r, d, jo, flg = (f"F{1 + n}", f"J{1 + n}", f"U{n}", f"C{n}", f"C{8 + n}",
-                                         f"R{1 + n}", f"D{1 + n}", f"J{9 + n}", f"#FLG{10 + n}")
-    rc1, rc2 = f"R{8 + 2 * n}", f"R{9 + 2 * n}"   # CC1 / CC2 pull-ups (Rp)
+    f, u, cin, cout, jo, flg = (f"F{1 + n}", f"U{n}", f"C{n}", f"C{8 + n}", f"J{9 + n}", f"#FLG{10 + n}")
+    t, rr = f"U{8 + n}", f"R{9 + n}"                                 # TPS25810, its REF resistor
+    cb, cby, cv = f"C{17 + n}", f"C{25 + n}", f"C{33 + n}"           # IN bulk, IN bypass, VBUS cap
     cx = x0 + 8.5                                  # USB-C centre
+    cy = TPS_Y
     sx = 40 + 28 * k
+    so = 0 if k % 2 == 0 else 45                   # stagger the wide controller symbols on the sheet
     PARTS[f] = ("Device:Fuse", "2A mini blade", FUSE, (x0 + 15, FUSE_Y, 180), (sx, 50))
-    PARTS[jsw] = (T2, f"SW{n} (panel switch)", JST, (x0 + 5.08, SW_Y, 0), (sx, 70))
     PARTS[u] = ("Converter_DCDC:R-78B1.2-2.0", "R-78B5.0-2.0", REG, (x0 + 7.58, REG_Y, 0), (sx, 95))
     PARTS[cin] = ("Device:C", "10uF 25V X7R", C1206, (x0 + 4.5, CAP_Y, 0), (sx - 8, 115))
     PARTS[cout] = ("Device:C", "22uF 25V X5R", C1206, (x0 + 16.5, CAP_Y, 0), (sx + 8, 115))
-    PARTS[r] = ("Device:R", "1k", R0805, (x0 + 12.5, 117.5, 0), (sx, 132))
-    PARTS[d] = ("Device:LED", "green", LED_RA, (x0 + 15, LED_Y, 180), (sx, 148))
-    PARTS[jo] = ("Connector:USB_C_Receptacle_PowerOnly_6P", f"OUT{n} USB-C 5V", USBC, (cx, USBC_Y, 0), (sx, 165))
-    PARTS[rc1] = ("Device:R", "22k", R0805, (cx - 4.5, 170.5, 270), (sx - 8, 185))
-    PARTS[rc2] = ("Device:R", "22k", R0805, (cx + 4.5, 170.5, 270), (sx + 8, 185))
-    MPN[rc1] = MPN[rc2] = "any 22k 1% 0805 (USB-C Rp to 5 V: advertises 1.5 A)"
+    PARTS[cb] = ("Device:C_Polarized", "100uF 10V", CP63, (x0 + 15.9, 155.5, 0), (sx - 8, 135))
+    PARTS[cby] = ("Device:C", "100nF", C0603, (cx - 2.0, 155.5, 0), (sx + 8, 135))
+    PARTS[t] = ("Interface_USB:TPS25810RVC", "TPS25810", TPS, (cx, cy, 270), (sx, 165 + so))
+    PARTS[rr] = ("Device:R", "100k 1%", R0603, (cx - 3.6, cy + 0.5, 90), (sx - 12, 192 + so))
+    PARTS[jo] = ("Connector:USB_C_Receptacle_PowerOnly_6P", f"OUT{n} USB-C 5V", USBC, (cx, USBC_Y, 0), (sx, 210 + so))
+    PARTS[cv] = ("Device:C", "10uF 10V X5R", C0805, (cx + 4.5, 170.5, 270), (sx + 12, 192 + so))
     PARTS[flg] = ("power:PWR_FLAG", "PWR_FLAG", None, None, (sx + 10, 80))
     MPN[f] = MPN_FUSE + " (+ 2 A mini blade fuse, e.g. Littelfuse 0297002)"
-    MPN[jsw], MPN[u], MPN[jo] = MPN_JST, "RECOM R-78B5.0-2.0 (or any 78xx-pinout 5 V buck, see docs)", "GCT USB4125-GF-A (power-only USB-C, 3 A)"
-    MPN[cin], MPN[cout], MPN[r], MPN[d] = MPN_CIN, MPN_COUT, MPN_R1K, MPN_LED
+    MPN[u], MPN[jo] = MPN_REG, "GCT USB4125-GF-A (power-only USB-C, 3 A)"
+    MPN[cin], MPN[cout] = MPN_CIN, MPN_COUT
+    MPN[t], MPN[rr], MPN[cb], MPN[cby], MPN[cv] = MPN_TPS, MPN_RREF, MPN_CBULK, MPN_CBYP, MPN_CVBUS
+    HIDE_REF.add(cb)   # its reference would sit on the regulator's outline
     NETS["+12V"] += [(f, "1")]
-    NETS[f"FUSED{n}"] = [(f, "2"), (jsw, "1")]
-    NETS[f"VSW{n}"] = [(jsw, "2"), (u, "1"), (cin, "2"), (flg, "1")]
-    NETS[f"OUT{n}"] = [(u, "3"), (cout, "1"), (r, "1"), (jo, "A9"), (jo, "B9"), (rc1, "1"), (rc2, "1")]
-    NETS[f"CC1_{n}"] = [(jo, "A5"), (rc1, "2")]
-    NETS[f"CC2_{n}"] = [(jo, "B5"), (rc2, "2")]
-    NETS[f"LED{n}"] = [(r, "2"), (d, "2")]
-    NETS["GND"] += [(u, "2"), (cin, "1"), (cout, "2"), (d, "1"), (jo, "A12"), (jo, "B12"), (jo, "SH")]
+    NETS[f"FUSED{n}"] = [(f, "2"), (u, "1"), (cin, "2"), (flg, "1")]
+    # regulator 5 V feeds the controller's IN1/IN2/AUX, and ties EN and CHG high
+    NETS[f"OUT{n}"] = [(u, "3"), (cout, "1"), (cb, "1"), (cby, "2")] + [(t, p) for p in ("2", "3", "4", "5", "6", "7")]
+    NETS[f"VBUS{n}"] = [(t, "14"), (t, "15"), (jo, "A9"), (jo, "B9"), (cv, "1")]
+    NETS[f"CC1_{n}"] = [(jo, "A5"), (t, "11")]
+    NETS[f"CC2_{n}"] = [(jo, "B5"), (t, "13")]
+    NETS[f"REF{n}"] = [(t, "10"), (rr, "1")]
+    NETS[f"REFRTN{n}"] = [(t, "9"), (rr, "2")]
+    # CHG_HI low = advertise 1.5 A (limit 1.58-1.82 A): the R-78B is a 2 A part
+    NETS["GND"] += [(u, "2"), (cin, "1"), (cout, "2"), (jo, "A12"), (jo, "B12"), (jo, "SH"),
+                    (t, "8"), (t, "12"), (t, "21"), (cb, "2"), (cby, "1"), (cv, "2")]
+    NO_CONNECT += [(t, p) for p in ("1", "16", "17", "18", "19", "20")]  # FAULT and status outputs unused
 
     ROUTES += [
         # bus -> fuse; fuse clips are two pads each, join them
         ("+12V", WCH, [(x0 + 15, BUS_Y), ("pad", f, "1")]),
         ("+12V", WCH, [(x0 + 15, FUSE_Y), (x0 + 15, FUSE_Y - 3.4)]),
         (f"FUSED{n}", WCH, [(x0 + 5.08, FUSE_Y), (x0 + 5.08, FUSE_Y - 3.4)]),
-        # fused 12 V forward to the switch header ...
-        (f"FUSED{n}", WCH, [(x0 + 5.08, FUSE_Y - 3.4), ("pad", jsw, "1")]),
-        # ... and the switched 12 V back under the fuse and bus on B.Cu
-        (f"VSW{n}", WCH, [("pad", jsw, "2"), ("via", x0 + 7.58, 137)], "B"),
-        (f"VSW{n}", WCH, [(x0 + 7.58, 137), ("pad", u, "1")]),
-        (f"VSW{n}", WCH, [("pad", cin, "2"), (x0 + 7.58, CAP_Y)]),
+        # fused 12 V under the bus on B.Cu to the regulator
+        (f"FUSED{n}", WCH, [(x0 + 5.08, FUSE_Y), (x0 + 7.58, FUSE_Y + 2.5), ("via", x0 + 7.58, 137)], "B"),
+        (f"FUSED{n}", WCH, [(x0 + 7.58, 137), ("pad", u, "1")]),
+        (f"FUSED{n}", WCH, [("pad", cin, "2"), (x0 + 7.58, CAP_Y)]),
         ("GND", WS, [("pad", cin, "1"), ("via", x0 + 1.3, CAP_Y)]),
-        # regulator output: cap, LED feed (B.Cu, forward to the LED), rear terminal
+        # regulator output: output cap, then down to the bulk cap and across to the controller
         (f"OUT{n}", WCH, [("pad", u, "3"), (x0 + 15.02, REG_Y), ("pad", cout, "1")]),
         ("GND", WS, [("pad", cout, "2"), ("via", x0 + 19.7, CAP_Y)]),
-        (f"OUT{n}", WS, [("pad", u, "3"), (x0 + 11.5, CAP_Y), ("via", x0 + 11.5, 120)], "B"),
-        (f"OUT{n}", WS, [(x0 + 11.5, 120), ("pad", r, "1")]),
-        (f"LED{n}", WS, [("pad", r, "2"), (x0 + 12.46, 116), ("pad", d, "2")]),
-        # 5 V to the USB-C: trunk down to a T-bar at y 168, VBUS drops to both VBUS pads,
-        # bar ends feed the CC pull-ups
-        (f"OUT{n}", 1.5, [("pad", u, "3"), (x0 + 12.66, 158), (cx, 164), (cx, 168)]),
-        (f"OUT{n}", WCH, [(cx - 4.5, 168), (cx + 4.5, 168)]),
-        (f"OUT{n}", WS, [(cx - 1.52, 168), (cx - 1.52, 175.5), ("pad", jo, "B9")]),
-        (f"OUT{n}", WS, [(cx + 1.52, 168), (cx + 1.52, 175.5), ("pad", jo, "A9")]),
-        (f"OUT{n}", WS, [(cx - 4.5, 168), ("pad", rc1, "1")]),
-        (f"OUT{n}", WS, [(cx + 4.5, 168), ("pad", rc2, "1")]),
-        # CC: out between the VBUS drops, under them on B.Cu, back up to the pull-up
+        (f"OUT{n}", WCH, [("pad", u, "3"), (x0 + 12.66, 155.5)]),
+        (f"OUT{n}", WCH, [(x0 + 12.66, 155.5), ("pad", cb, "1")]),
+        ("GND", WCH, [("pad", cb, "2"), ("via", x0 + 18.6, 158.6)]),
+        (f"OUT{n}", WCH, [(x0 + 12.66, 155.5), (cx - 0.25, 155.5)]),
+        (f"OUT{n}", 0.6, [(cx - 0.25, 155.5), ("pad", cby, "2")]),
+        ("GND", WS, [("pad", cby, "1"), ("via", cx - 3.8, 155.5)]),
+        (f"OUT{n}", 0.6, [(cx - 0.25, 155.5), (cx - 0.25, cy - 1.4)]),
+        # IN1 x2, IN2, AUX, EN along the top pin row; CHG (left side) joins EN round the corner
+        (f"OUT{n}", WSN, [("pad", t, "2"), ("pad", t, "6")]),
+        (f"OUT{n}", WSN, [("pad", t, "7"), (cx - 2.5, cy - 0.75), (cx - 2.5, cy - 2.0), (cx - 1.25, cy - 2.0), ("pad", t, "6")]),
+        # CHG_HI and pin-12 GND into the thermal pad; two vias from the pad to the B.Cu pour
+        ("GND", WSN, [("pad", t, "8"), (cx - 1.0, cy - 0.25)]),
+        ("GND", WSN, [("pad", t, "12"), (cx - 0.75, cy + 0.5)]),
+        ("GND", WSN, [("via", cx - 0.5, cy), ("via", cx + 0.5, cy)]),
+        # REF resistor, kept off the GND plane and short
+        (f"REFRTN{n}", WSN, [("pad", t, "9"), (cx - 2.7, cy + 0.25), ("pad", rr, "2")]),
+        (f"REF{n}", WSN, [("pad", t, "10"), (cx - 2.7, cy + 0.75), ("pad", rr, "1")]),
+        # VBUS: both OUT pins, then a trunk to the T-bar at y 168 feeding both VBUS pads and the 10 uF
+        (f"VBUS{n}", WSN, [("pad", t, "14"), (cx + 0.25, cy + 2.7), (cx + 0.75, cy + 2.7)]),
+        (f"VBUS{n}", WSN, [("pad", t, "15"), (cx + 0.75, cy + 2.7)]),
+        (f"VBUS{n}", WCH, [(cx + 0.75, cy + 2.9), (cx + 1.52, cy + 3.9), (cx + 1.52, 168)]),
+        (f"VBUS{n}", WCH, [(cx - 1.52, 168), (cx + 4.5, 168)]),
+        (f"VBUS{n}", WS, [(cx - 1.52, 168), (cx - 1.52, 175.5), ("pad", jo, "B9")]),
+        (f"VBUS{n}", WS, [(cx + 1.52, 168), (cx + 1.52, 175.5), ("pad", jo, "A9")]),
+        (f"VBUS{n}", WS, [(cx + 4.5, 168), ("pad", cv, "1")]),
+        ("GND", WS, [("pad", cv, "2"), ("via", cx + 4.5, 173.0)]),
+        # CC: down from the controller, under the VBUS T-bar on B.Cu, up beside the receptacle
+        (f"CC1_{n}", WSN, [("pad", t, "11"), (cx - 1.25, cy + 2.3), ("via", cx - 1.6, cy + 3.0)]),
+        (f"CC1_{n}", WSN, [(cx - 1.6, cy + 3.0), (cx - 1.6, 173.2), (cx - 0.5, 174.3)], "B"),
         (f"CC1_{n}", WSN, [("pad", jo, "A5"), ("via", cx - 0.5, 174.3)]),
-        (f"CC1_{n}", WSN, [(cx - 0.5, 174.3), (cx - 4.5, 174.3)], "B"),
-        (f"CC1_{n}", WSN, [("via", cx - 4.5, 174.3), ("pad", rc1, "2")]),
+        (f"CC2_{n}", WSN, [("pad", t, "13"), (cx - 0.25, cy + 2.5), ("via", cx - 0.5, cy + 3.8)]),
+        (f"CC2_{n}", WSN, [(cx - 0.5, cy + 3.8), (cx + 0.5, cy + 4.8), (cx + 0.5, 174.3)], "B"),
         (f"CC2_{n}", WSN, [("pad", jo, "B5"), ("via", cx + 0.5, 174.3)]),
-        (f"CC2_{n}", WSN, [(cx + 0.5, 174.3), (cx + 4.5, 174.3)], "B"),
-        (f"CC2_{n}", WSN, [("via", cx + 4.5, 174.3), ("pad", rc2, "2")]),
         ("GND", WSN, [("pad", jo, "A12"), ("via", cx + 2.75, 175.8)]),
         ("GND", WSN, [("pad", jo, "B12"), ("via", cx - 2.75, 175.8)]),
     ]
     SILK += [
-        (f"CH{n}", x0 + 8.5, 164.6, 1.1),
-        (f"SW{n}", x0 + 6.33, 102.6, 0.8),
+        (f"CH{n}", x0 + 3.0, 165.5, 1.1),
         ("2A", x0 + 10, 122.2, 0.8),
     ]
 
@@ -295,6 +337,23 @@ def symbol_pins(sym):
     return pins
 
 
+def symbol_pin_names(sym):
+    """pin number -> pin name, as written in the symbol."""
+    names = {}
+
+    def walk(node):
+        for e in node:
+            if isinstance(e, list):
+                if e[0] == "pin":
+                    name = next(a for a in e if isinstance(a, list) and a[0] == "name")[1]
+                    num = next(a for a in e if isinstance(a, list) and a[0] == "number")[1]
+                    names[str(num)] = str(name)
+                else:
+                    walk(e)
+    walk(sym)
+    return names
+
+
 # --------------------------------------------------------------------------
 # Schematic: every pin gets a short wire stub and a net label
 # --------------------------------------------------------------------------
@@ -314,7 +373,7 @@ def write_schematic(root_uuid, sym_uuids):
         sym = lib_symbol(lib_id)
         if lib_id not in used_libs:
             used_libs.add(lib_id); lib_syms.append(sym)
-        sx, sy = snap(sx * 1.6, 2.54), snap(sy * 1.6, 2.54)  # spread over the A3 sheet, keep on grid
+        sx, sy = snap(sx * 1.6, 2.54), snap(sy * 1.6, 2.54)  # spread over the A2 sheet, keep on grid
         pins = symbol_pins(sym)
 
         def prop(k, v, dx, dy, hide=False):
@@ -352,7 +411,7 @@ def write_schematic(root_uuid, sym_uuids):
                           ["effects", ["font", ["size", "1.27", "1.27"]], ["justify", just, "bottom"]], ["uuid", Q(uid())]])
 
     sch = ["kicad_sch", ["version", "20230121"], ["generator", "eeschema"], ["uuid", Q(root_uuid)],
-           ["paper", "A3"],
+           ["paper", "A2"],
            ["title_block", ["title", Q(TITLE)], ["rev", Q(REV)],
             ["comment", "1", Q("Generated by pcb/generate.py - edit the script, not this file")]],
            ["lib_symbols"] + lib_syms] + items + [["sheet_instances", ["path", Q("/"), ["page", Q("1")]]]]
@@ -387,7 +446,7 @@ def write_pcb(root_uuid, sym_uuids):
         fp.SetFPID(pcbnew.LIB_ID(lib, name))
         fp.SetReference(ref); fp.SetValue(value)
         fp.Value().SetVisible(False)
-        if ref.startswith(("H", "J")):  # holes, and connectors that carry their own silk labels
+        if ref.startswith(("H", "J")) or ref in HIDE_REF:  # holes, connectors with their own silk labels
             fp.Reference().SetVisible(False)  # avoid clutter on holes and buck pads
         fp.SetPosition(mm(x, y)); fp.SetOrientationDegrees(rot)
         fp.SetPath(pcbnew.KIID_PATH("/" + sym_uuids[ref]))
@@ -395,10 +454,17 @@ def write_pcb(root_uuid, sym_uuids):
         fp.SetField("MPN", MPN.get(ref, ""))  # match the schematic field (parity check)
         fp.GetField("MPN").SetVisible(False)
         board.Add(fp); fps[ref] = fp
+        names = None
         for pad in fp.Pads():
-            net = pin_net.get((ref, pad.GetNumber()))
+            num = pad.GetNumber()
+            net = pin_net.get((ref, num))
             if net:
                 pad.SetNet(nets[net])
+            elif (ref, num) in NO_CONNECT:
+                # give a no-connect pin the same net name the schematic does (parity check)
+                names = names or symbol_pin_names(lib_symbol(lib_id))
+                ni = pcbnew.NETINFO_ITEM(board, f"unconnected-({ref}-{names[num]}-Pad{num})")
+                board.Add(ni); pad.SetNet(ni)
 
     def resolve(pt, near):
         if pt[0] == "pad":

@@ -1,10 +1,10 @@
-# Switched board (v0.2, design draft)
+# Switched board (v0.3, design draft)
 
-An 8-channel power distribution board for the 10" rack, fed by a 12 V brick. Each channel has its own **fuse**, **front-panel rocker**, **5 V regulator**, **status LED** and a **USB-C output**. A short USB-C to micro-USB cable runs from each port to a Pi 3B+. A separate fused **12 V AUX** output (a Phoenix screw plug) powers the GS308 switch.
+An 8-channel power distribution board for the 10" rack, fed by a 12 V brick. Each channel has its own **fuse**, **5 V regulator**, **USB-C source controller** (TI TPS25810) and **USB-C output**, so the ports are safe for any USB-C device. One **main rocker** on the front panel switches all 8 channels, and a single **PWR LED** shows that the rocker is on. v0.3 dropped the per-channel rockers and LEDs (see [Main switch](#main-switch)). A short USB-C to micro-USB cable runs from each port to a Pi 3B+. A separate fused **12 V AUX** output (a Phoenix screw plug) powers the GS308 switch.
 
 ![Switched board, labelled](switched-annotated.png)
 
-| From the front edge (DC jack, LEDs, switch headers, fuses) | From the rear edge (USB-C outputs, 12 V AUX, regulators) |
+| From the front edge (DC jack, PWR LED, main rocker header, fuses) | From the rear edge (USB-C outputs, 12 V AUX, regulators) |
 |---|---|
 | ![Front view](switched-front-iso.png) | ![Rear view](switched-rear-iso.png) |
 
@@ -19,27 +19,29 @@ Schematic: [`switched-schematic.pdf`](switched-schematic.pdf). Everything is gen
 ## Signal chain
 
 ```
-DC jack (front) ─► F1 main fuse 5A ─► TVS SMCJ15A + 470µF ─► +12V bus ─┬─► PWR LED
-                                                                       ├─► F10 1A ─► 12V AUX plug (rear) ─► GS308
-        ┌──────────────────────── per channel (×8) ────────────────────┘
+DC jack (front) ─► F1 main fuse 5A ─┬─► TVS SMCJ15A
+                                    ├─► F10 1A ─► 12V AUX plug (rear) ─► GS308   (not switched)
+                                    └─► J20 ─► MAIN rocker (panel) ─► J20 ─► +12V bus + 470µF ─┬─► PWR LED (lit = rocker on)
+        ┌────────────────────────────────── per channel (×8) ──────────────────────────────────┘
         ▼
-   Fn  2A blade fuse ─► SWn panel rocker (JST-XH lead) ─► Un 5 V buck ─┬─► OUTn USB-C (rear) ─► USB-C→micro-USB cable ─► Pi
-                                                                        └─► LED (lit = output alive)
+   Fn  2A blade fuse ─► Un 5 V buck ─► U(8+n) TPS25810 ─► OUTn USB-C (rear) ─► USB-C→micro-USB cable ─► Pi
+                                       (VBUS off until a device is seen, 1.5 A limit, no back-feed)
 ```
 
 Why this order:
 
-- **Fuse first.** The fuse protects everything after it, including the switch and its leads. If the switch came first, a short in its wiring would go straight back to the bus.
-- **Switch before the regulator.** It cuts the regulator's input, so an "off" channel draws nothing and its regulator cools down.
-- **LED after the regulator.** It lights only when the channel really has output, so a single LED covers a blown fuse, a switch that's off, and a dead or missing regulator.
+- **Main fuse before the rocker.** F1 protects the rocker and its leads too, so a short in the switch wiring blows F1 instead of melting the leads.
+- **AUX and TVS ahead of the rocker.** The GS308 stays up when the rocker is off, and the TVS still guards against a reversed brick.
+- **Channel fuse first.** A failed regulator blows only that channel's fuse, and the other channels keep running.
+- **Controller after the regulator.** The TPS25810 switches the regulator's 5 V onto VBUS. A short on a USB-C port trips its current limit (and recovers), long before the fuse would notice.
 
 ## Board
 
 | | |
 |---|---|
 | Size | 196 × 84 mm, 2-layer, **2 oz copper** recommended (the bus carries up to 5 A) |
-| Front edge | `DC IN` 5.5×2.1 barrel jack (front-left corner), 9 right-angle 3 mm LEDs (PWR + CH1–8), 8 JST-XH switch headers |
-| Middle | 8 blade fuses, the +12 V bus (2.5 mm trace), 8 regulators with input and output caps |
+| Front edge | `DC IN` 5.5×2.1 barrel jack (front-left corner), the right-angle 3 mm PWR LED, and **J20** (main rocker header, Phoenix MSTBVA vertical) |
+| Middle | 8 blade fuses, the +12 V bus (2.5 mm trace), 8 regulators with input and output caps, 8 TPS25810 USB-C controllers with a 100 µF bulk cap each |
 | Rear edge | `12V AUX` Phoenix MSTBA 5.08 mm header (rear-left) and `OUT1`–`OUT8` power-only USB-C receptacles |
 | GND | Solid B.Cu pour |
 | Mounting | 4 × M3 at the corners (3 mm in from each edge), plus 4 × M3 (H5–H8) between the USB-C port pairs for the USB clamp bar |
@@ -49,25 +51,33 @@ Channel pitch is 21 mm. The input section takes the first 25 mm on the left.
 ### Channels
 
 - **Regulator footprint:** RECOM R-78B (SIP-3: 1 = VIN, 2 = GND, 3 = VOUT), which is the 7805 pinout. Any drop-in buck with that pinout fits. For example:
-  - RECOM R-78B5.0-2.0 (5 V 2 A, the default), R-78B12-2.0 for 12 V from a 15–24 V input
+  - RECOM R-78B5.0-2.0 (5 V 2 A, the default)
   - Traco TSR 2-2450 (5 V 2 A)
   - Mornsun K7805-2000R3 (5 V 2 A)
-- **Swappable regulators:** solder a 3-pin 2.54 mm **female header** into each `U` footprint instead of the regulator, so you can swap a failed or upgraded module without desoldering.
-- **5 V only.** These are USB-C ports, so **only fit 5 V regulators**. The v0.1 trick of bridging a socket for 12 V passthrough is gone: 12 V on a USB-C port destroys whatever is plugged in. The GS308 uses the 12 V AUX output instead.
+- **Socketed regulators (the default):** each `U` footprint gets a 3-pin 2.54 mm **turned-pin SIP socket**, and the regulator module plugs into it. You can swap a failed module, or fit a 3 A one for a Pi 4, without desoldering. The fab assembles the sockets; order the modules separately.
+  - **Socket choice:** use turned-pin (machined) contacts, which grip better and have lower contact resistance than a stamped female header. They're rated about 1–3 A per pin, and a channel draws at most 2 A. Check that the module's pins fall inside the socket's accepted lead size before ordering.
+  - **Height:** the socket lifts the module about 3–4 mm (turned-pin SIP) or up to 8.5 mm (plain female header). The fit check assumes the 8.5 mm worst case (`reg_socket_h` in `cad/switched-assembly.scad`).
+  - **Retention:** only friction holds the module. That's fine in a rack that doesn't move; add a dab of hot glue if one works loose.
+  - **Only plug in 5 V modules.** A socket makes it easy to fit the wrong one, and anything above 7 V destroys the TPS25810 behind it (absolute maximum 7 V, 4.5–6.5 V operating). Label spare modules.
+  - **Soldering instead:** the footprint is unchanged, so you can still solder a regulator directly if you prefer.
+- **5 V only.** These are USB-C ports, so **only fit 5 V regulators**. The v0.1 trick of bridging a socket for 12 V passthrough is gone: the controller only takes 5 V, and 12 V on a USB-C port would destroy whatever is plugged in. The GS308 uses the 12 V AUX output instead.
 - **Fuse sizing:** the fuse sits on the 12 V side, so it carries input current: `Pout / (12 V × ~0.9)`. A Pi 3B+ at about 6–7 W worst case draws about 0.65 A, so **2 A** is the default.
 - **Fuse type:** the Keystone 3568 holders take **mini (ATM) blade** fuses, such as Littelfuse 0297xxx, not standard ATO/ATC. Buy the matching size; a mismatched holder won't make contact.
-- **LED resistor:** 1 kΩ gives about 3 mA at 5 V.
 
 ### USB-C outputs
 
 - **Receptacle:** GCT USB4125, a power-only 6-pin USB-C rated 3 A. It has only VBUS, GND, CC1 and CC2; there are no data lines. The opening sits on the rear edge.
-- **CC pull-ups:** each port has 22 kΩ from CC1 and CC2 to 5 V, which advertises **1.5 A** to a USB-C device. It doesn't matter for a USB-C to micro-USB cable, since the Pi 3B+ ignores CC, but it keeps the port well-behaved if you later plug in a USB-C device such as a Pi 4.
-- **VBUS is always live** while the channel's rocker is on. There is no USB-C source controller, so the port can't detect what's plugged in. **Only plug in devices that take power.** Never run a USB-C to USB-C cable to a laptop, charger or powered hub, because it could push its own power back into the board.
-- **Cables for a Pi 3B+:** the regulator outputs a fixed 5.0 V, and a Pi 3B+ flags under-voltage below about 4.63 V. That leaves only about 0.35 V for the cable, so use **short (≤ 30 cm) cables sold for charging**, with thick power wires, or build your own (see [DIY cables](#diy-usb-c-to-micro-usb-cables-charge-only)). Thin 1 m data cables will drop too much. After bring-up, `vcgencmd get_throttled` should return `0x0`.
+- **Source controller (U9–U16, TI TPS25810):** each port has one between its regulator and the receptacle. It makes the port a proper USB-C source, **safe for any USB-C device**:
+  - **VBUS stays off** until a device's 5.1 kΩ Rd shows up on CC1 or CC2, and turns off again (with a discharge) when it's unplugged. An empty port is dead.
+  - **Back-feed is blocked.** A charger, laptop or powered hub also presents Rp, not Rd, so the port never turns on, and the switch blocks reverse current when off. A USB-C to USB-C cable to anything is safe.
+  - **1.5 A advertisement and current limit.** CHG is tied high and CHG_HI low, so the port advertises 1.5 A on CC and limits at 1.58–1.82 A (datasheet). A shorted cable trips the limit, not the fuse. 1.5 A suits the 2 A R-78B.
+  - **5 V only.** The board has no USB PD, so a laptop gets 5 V at up to 1.5 A: slow charging, or none for laptops that need PD.
+  - **Parts per channel:** the TPS25810 (WQFN-20, assembled by the fab), a 100 kΩ 1 % REF resistor (sets the limit), a 100 µF electrolytic and 100 nF ceramic on its input (TI asks for at least 120 µF near IN, with the 22 µF output cap), and 10 µF on VBUS at the receptacle. EN, CHG, IN2 (VCONN) and AUX tie to the 5 V input. The open-drain status outputs (FAULT, UFP, POL, AUDIO, DEBUG, LD_DET) are left unconnected.
+- **Cables for a Pi 3B+:** the regulator outputs a fixed 5.0 V, and a Pi 3B+ flags under-voltage below about 4.63 V. The controller's switch (34–55 mΩ) drops about 0.05 V at 1 A, which leaves about 0.3 V for the cable, so use **short (≤ 30 cm) cables sold for charging**, with thick power wires, or build your own (see [DIY cables](#diy-usb-c-to-micro-usb-cables-charge-only)). Thin 1 m data cables will drop too much. After bring-up, `vcgencmd get_throttled` should return `0x0`.
 - **USB clamp bar:** a printed bar ([`cad/switched-usb-clamp.scad`](../cad/switched-usb-clamp.scad)) lies across all 8 receptacles and screws down with 4 × **M3 × 12** through H5–H8 into tray standoffs with heat-set inserts. When a cable is pulled or levered sideways, the load goes through the bar into the tray instead of tearing the receptacle's SMD pins off the pads. Each port is at most 10.5 mm from a screw. Its underside sits 3.2 mm above the board (`sw_usb_h`, GCT USB4125: 3.16 mm), so it presses lightly on the shells. If your print is loose, add a strip of 0.5 mm foam tape under it; if it rocks on the feet, sand the feet. Print it flat side down, no supports, as exported.
 
   ![USB clamp bar (orange) over the USB-C row, inside the rear wall](switched-usb-clamp.png)
-- **Pi 4 later?** A Pi 4 wants 5 V 3 A. The R-78B is a 2 A part, so you'd fit a 3 A regulator with the same pinout, and could raise the CC pull-ups to 10 kΩ (advertising 3 A).
+- **Pi 4 later?** A Pi 4 wants 5 V 3 A. You'd need a 3 A regulator with the same pinout **and** CHG_HI tied high (3 A advertisement, 3.4 A limit), which is a board change: CHG_HI is tied to GND through the thermal pad. As built, a Pi 4 gets 1.5 A and warns about the supply.
 
 ### DIY USB-C to micro-USB cables (charge only)
 
@@ -83,8 +93,8 @@ USB-C plug                                   micro-USB plug
 
 **Why the 5.1 kΩ (Rd):** USB-C uses the same plug at both ends, so a port can't assume there's a device on the other end. A USB-C port keeps VBUS **off** until it sees a 5.1 kΩ pull-down on CC that says "a device is here." A micro-USB device such as the Pi 3B+ is older than USB-C and has no CC pin, so the cable has to carry that resistor for it. Every store-bought USB-C to micro-USB cable has one.
 
-- **This board** doesn't check for the resistor, because its ports are always on, so a cable without it still works here. Fit it anyway. Without it, the cable shows 0 V on any real USB-C charger, laptop or power bank, and a perfectly good Pi looks dead.
-- **On this board** the 5.1 kΩ and the 22 kΩ pull-ups hold CC at about 0.94 V, the "1.5 A available" level, and the pair draws about 0.2 mA.
+- **This board needs it too.** Since v0.3 each port has a source controller, so a cable without the 5.1 kΩ gets **0 V** here as well, just like on a real USB-C charger, laptop or power bank.
+- **On this board** the controller's 1.5 A pull-up current through the 5.1 kΩ holds CC at about 0.9 V, the "1.5 A available" level.
 - **One resistor per cable.** A USB-C plug has only one CC pin.
 - **Check the plug first.** Many DIY USB-C plug breakout boards already have the 5.1 kΩ on them, often marked `R1 5K1` or `5.1K`. Don't add a second one: two in parallel make 2.55 kΩ, which a charger reads as a fault.
 - **Never** put a resistor in series in VBUS or GND.
@@ -111,20 +121,22 @@ USB-C plug                                   micro-USB plug
 
 ### 12 V AUX output
 
-- **J19 `12V AUX`:** a Phoenix MSTBA header at the rear-left. Pin 1 = **+**, pin 2 = **−**. It's fed from the bus after the main fuse, through its own **1 A** mini blade fuse (**F10**), and is **not switched**, so the GS308 stays up whenever the board has power. Wire the GS308's barrel pigtail into the MSTB plug, **centre-positive**.
+- **J19 `12V AUX`:** a Phoenix MSTBA header at the rear-left. Pin 1 = **+**, pin 2 = **−**. It's fed from the bus after the main fuse, through its own **1 A** mini blade fuse (**F10**), ahead of the main rocker, so the GS308 stays up when the rocker is off. Wire the GS308's barrel pigtail into the MSTB plug, **centre-positive**.
 
-### Switches
+### Main switch
 
-Each channel's switch is **off-board**: a **mini rocker, 12 V 20 A, T85, 2-pin SPST** (the KCD1-style snap-in rocker) on the front panel, wired to the board with a 2-wire JST-XH lead.
+One **mini rocker, 12 V 20 A, T85, 2-pin SPST** (KCD1-style snap-in) on the front panel switches the whole +12 V bus, and with it all 8 channels.
 
-- **Mounted vertically,** above that channel's LED. The rocker's bezel is about 21 mm wide, the same as the channel pitch, so rockers can't sit side by side horizontally. Vertically each one takes 15 mm, which leaves 6 mm between bezels. The cutout is 13.1 × 19.4 mm (`sw_rocker`). Check yours: some T85 rockers need 13 × 19 or 13.5 × 19.5.
-- **Panel thickness:** snap-in clips grip a 1–2.5 mm panel, and the printed panel is 4 mm. Each cutout therefore sits in a 17 × 23 mm recess on the back, which thins the panel to 2 mm (`sw_rocker_t`).
-- **Wiring:** the two terminals are 4.8 mm spades. Use **90° flag receptacles** (or solder the leads) so the leads drop straight down to the JST header. Straight receptacles stick out about 20 mm behind the rocker and hit the fuse tops.
-- **Rating:** at 20 A the rocker is far more than the ~1 A a channel draws. The 2-pin version has no lamp; the board LED does that job.
+- **Wiring:** it plugs into **J20**, a vertical Phoenix MSTBVA 2,5/2-G-5,08 header (rated 12 A) near the front-left, through an MSTB 2,5/2-ST-5,08 plug pushed in from above. J20 pin 1 is fused 12 V (after F1), pin 2 goes to the bus. A JST-XH would be too small: the rocker carries the whole board's current, up to F1's 5 A. Use 18 AWG leads, and 90° **flag receptacles** on the rocker's 4.8 mm spades (or solder the leads).
+- **Mounted vertically** in a 13.1 × 19.4 mm cutout (`sw_rocker`). The panel is thinned to 2 mm behind it (`sw_rocker_t`), because snap-in clips grip a 1–2.5 mm panel. Check your rocker: some T85s need 13 × 19 or 13.5 × 19.5.
+- **What stays on when it's off:** the 12 V AUX (GS308) and the TVS sit ahead of the rocker. The PWR LED is after it, so it lights only when the rocker is on.
+- **No rocker yet?** Put a wire link between the two contacts of an MSTB plug.
 
-- **XH pin 1** is fused 12 V and **pin 2** goes to the regulator.
-- **No switch on a channel?** Plug in an XH plug with its two contacts bridged.
-- The switch only ever carries that channel's ~1 A, never the bus current.
+**No per-channel switches or LEDs.** v0.2 had a rocker, a JST header and a status LED per channel. v0.3 removes them:
+
+- **To power-cycle one Pi,** unplug its USB-C cable at the rear, or pull that channel's 2 A blade fuse (the tray has no lid, so the fuses are reachable from above).
+- **What it saves:** 8 rockers, 8 JST headers and leads, 8 LEDs and resistors, 8 panel holes and recesses, and the fit problem where the rocker leads touched the fuse tops.
+- **Reference numbers:** J2–J9 (switch headers), R2–R9 and D2–D9 (channel LEDs) are left unused, so every other reference matches v0.2.
 
 ### Input
 
@@ -154,27 +166,25 @@ The regulators can deliver more than the brick can supply (8 × 10 W). **The bri
 ![Switched panel](switched-panel-preview.png)
 
 - **Board:** sits on 4 standoffs (6 mm, M3 heat-set inserts), centred in the tray with about 4.5 mm to each side wall. Its front edge is flush with the back of the front panel. The mapping is `tray = KiCad + (-93, -99.5)`.
-- **Front panel:** each channel has a 3.2 mm LED hole with a vertical 13.1 × 19.4 mm rocker cutout above it (centred at `sw_rocker_z` = 31 mm), recessed to 2 mm from the back. On the left are the 12.5 mm barrel-jack hole (centred 6.5 mm above the board top, `sw_jack_h`) and the PWR LED hole. There are no vents.
-  - LED holes are 16.1 mm above the tray's underside: 2.5 mm floor + 6 mm standoff + 1.6 mm board + 6 mm LED height.
-  - Lens centres sit at panel x = 67.7 + 21·k mm for CH1–8, and 50.7 mm for PWR (barrel jack hole at 35.6 mm).
+- **Front panel:** from the left, the 12.5 mm barrel-jack hole (panel x 35.6 mm, centred 6.5 mm above the board top, `sw_jack_h`), the 3.2 mm PWR LED hole (x 50.7 mm), and the main rocker's 13.1 × 19.4 mm cutout (x 74.5 mm, centred 31 mm up, recessed to 2 mm from the back). A band of 3 mm vent slots at a 7 mm pitch runs across the rest, panel x 45–215 mm and 24–39 mm up (`sw_fvent_x`, `sw_fvent_z`), skipping the rocker.
+  - The PWR LED hole is 16.1 mm above the tray's underside: 2.5 mm floor + 6 mm standoff + 1.6 mm board + 6 mm LED height.
 - **Rear wall:** has an open-top window, 13 mm wide, at the 12 V AUX plug and at each USB-C port. The window bottoms sit 3.5 mm below the board's top surface (`sw_win_drop`), because a USB-C plug's overmould hangs below the receptacle. Plugs pass through the wall and the cables leave straight out the back.
 - **Standoffs:** 8 in total. 4 at the board corners, and 4 more along the rear edge under H5–H8 for the USB clamp bar. These also stop the rear edge flexing when you plug in a cable.
 - **Side walls:** each has vertical vent slots beside the regulator row, for 4–5 W of regulator heat. Print in PETG.
 
-Fit check with stand-ins for the tall parts, the rockers and their leads, the brick plug and the USB clamp bar (orange) ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
+Fit check with stand-ins for the tall parts, the main rocker and its leads, the brick plug and the USB clamp bar (orange) ([`cad/switched-assembly.scad`](../cad/switched-assembly.scad), a preview only):
 
 ![Switched board in the tray, from the rear](switched-assembly.png)
 
 ![Top view (front panel at the bottom)](switched-assembly-top.png)
 
-![Front: barrel jack, 8 vertical rockers, 8 channel LEDs + PWR](switched-assembly-front.png)
+![Front: barrel jack, PWR LED, main rocker, vent band](switched-assembly-front.png)
 
 What the stand-ins show:
 
-- **Rockers:** the body (13 × 19 mm, about 16 mm deep from the recess) sits about 21.5–40.5 mm up. That clears the JST plugs, which reach about 19.6 mm high.
-- **Tightest spot:** the **lower spade's flag receptacle** ends about 24.5 mm behind the panel at about 22.5–28.5 mm high, just touching the CH fuse blades, which top out at about 26.7 mm, 24.4 mm back. If your rocker is deeper than the stand-in, pull the fuses or rotate the rockers 180° so the lead exits at the top. A shallower rocker or soldered leads clear it.
-- **Tallest parts:** the mini blade fuses reach about 26.7 mm and the R-78Bs about 27.6 mm above the tray's underside. That's just above the 26 mm wall, which is fine with no lid and well under 1U (44 mm).
-- **Stand-in sizes are datasheet-ish guesses.** Measure your rockers, fuse holders, USB-C cable overmoulds and the AUX plug before printing, and change `sw_rocker`, `sw_rocker_z`, `sw_jack_h`, `sw_plug_w`, `sw_win_drop` and the LED height if they differ.
+- **Main rocker:** the body (13 × 19 mm, about 16 mm deep from the recess) sits about 21.5–40.5 mm up, beside the J20 plug (clear by about 2 mm). The flag receptacles on its spades land in the gap between the F2 and F3 fuse blades, about 2 mm from each. If your rocker is deeper or wider than the stand-in, check that gap, or solder the leads to the spades.
+- **Tallest parts:** the socketed R-78Bs reach about 36 mm above the tray's underside with a worst-case 8.5 mm socket (about 31 mm with a turned-pin SIP socket), and the mini blade fuses about 26.7 mm. The regulators stand about 10 mm above the 26 mm wall, which is fine with no lid and still under 1U (44 mm).
+- **Stand-in sizes are datasheet-ish guesses.** Measure your rocker, fuse holders, USB-C cable overmoulds and the AUX plug before printing, and change `sw_rocker`, `sw_rocker_x`, `sw_rocker_z`, `sw_jack_h`, `sw_plug_w`, `sw_win_drop` and the LED height if they differ.
 
 ## Build
 
@@ -184,13 +194,13 @@ pcb/switched/build.sh
 
 It regenerates the KiCad files from `generate.py`, runs ERC and DRC (with schematic parity) and fails on any error, then writes Gerbers, the BOM, placement CSVs, the schematic PDF and renders to `pcb/switched/out/`. Edit `generate.py`, not the `.kicad_*` files.
 
-**Status (v0.2):** ERC 0 violations; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity issues. The tray and panel render cleanly (manifold, no warnings). Not fabricated or printed yet, and the fit check uses stand-in parts.
+**Status (v0.3):** ERC 0 violations; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity issues. The tray and panel render cleanly (manifold, no warnings). Not fabricated or printed yet, and the fit check uses stand-in parts.
 
 ## Open questions / next steps
 
-1. **Test print:** print a thin strip of the front panel to check the rocker cutouts (and the clip grip at 2 mm), the jack hole and the LED holes against the real board on its standoffs. Print the USB clamp bar early too, and check that it bears on the receptacle shells without bowing the board.
+1. **Test print:** print a thin strip of the front panel to check the rocker cutout (and the clip grip at 2 mm), the jack hole and the LED hole against the real board on its standoffs. Print the USB clamp bar early too, and check that it bears on the receptacle shells without bowing the board.
 2. **Part numbers:** check them against the PCBWay/LCSC quote. That covers the GCT USB4125 (its exact suffix sets the plating and packaging) and the Phoenix MSTBA 2,5/2-G-5,08 header with its MSTB 2,5/2-ST-5,08 plug for the AUX output.
-5. **Blown-fuse indicator (optional):** a red LED plus resistor across each fuse would show "fuse blown" separately from "switch off". It only lights when the rocker is on, and it would need a second panel hole per channel.
-6. **USB-C source controller (optional):** a VBUS switch that turns on only when a device is detected would make the ports properly USB-C compliant and safe against back-feed.
+5. **Per-channel indication (optional):** v0.3 has no channel LEDs, so a blown channel fuse or a dead regulator only shows up as a dead Pi. A red LED plus resistor across each fuse would show "fuse blown", at the cost of a panel hole per channel.
+6. **Controller status (optional):** the TPS25810's open-drain FAULT and UFP outputs are unused. With a 100 kΩ pull-up and an LED, FAULT could show a tripped current limit, and UFP "device attached", per channel.
 3. **More current:** to run past 60 W, use a 12 V 10 A brick, a 7.5–10 A F1 and a wider bus, or split the bus into two fused halves.
 4. **Optional per-channel current sensing:** INA3221 ×3 on I²C, like the carrier v0.2 idea.

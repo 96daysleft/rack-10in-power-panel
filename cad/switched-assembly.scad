@@ -1,5 +1,5 @@
 // Switched board (pcb/switched) in its tray, with stand-ins for the tall parts,
-// the panel rockers and their leads, and the brick plug in the front jack, for a fit check only (not for printing).
+// the main rocker and its leads, and the brick plug in the front jack, for a fit check only (not for printing).
 // Board positions are KiCad coordinates from pcb/switched/generate.py, converted
 // to tray coordinates with sw_t() (rack-power-panel.scad).
 include <switched-panel.scad>
@@ -20,7 +20,14 @@ module fuse(xl, yt) at([xl, yt]) {
     color([0.1, 0.1, 0.1]) cube([16.6, 7.4, 7.6]);
     color("tan") translate([2.8, 1.8, 7.6]) cube([10.9, 3.8, 9]);
 }
-module regulator(pin1) at([pin1 - 3.21, REG_Y - 2]) color([0.12, 0.12, 0.12]) cube([11.5, 8.5, 17.5]);
+// R-78B plugged into a 3-pin SIP socket (the default). reg_socket_h is how far the socket
+// lifts the module: about 3-4 mm for a turned-pin SIP socket, 8.5 mm for a plain female
+// header. 8.5 is the worst case.
+reg_socket_h = 8.5;
+module regulator(pin1) {
+    at([pin1 - 1.27, REG_Y - 1.25]) color([0.05, 0.05, 0.05]) cube([7.62, 2.5, reg_socket_h]);           // socket
+    at([pin1 - 3.21, REG_Y - 2], top + reg_socket_h) color([0.12, 0.12, 0.12]) cube([11.5, 8.5, 17.5]); // module
+}
 REG_Y = 145;
 // MSTBA header + MSTB plug pushed in from the rear; pin1 = KiCad x of pin 1
 module plug(pin1) {
@@ -40,12 +47,12 @@ module led(cx) at([cx, 100.6], top + sw_led_h) rotate([-90, 0, 0]) {
     color("lime") cylinder(d = 3, h = 5.3);
     color("silver") for (dx = [-1.27, 1.27]) translate([dx, 0, 5.3]) cylinder(d = 0.5, h = 6.4);
 }
-module jst(pin1) at([pin1 - 2.45, SW_Y - 2.35]) {
-    color("white") cube([7.4, 5.75, 7]);
-    color("ivory") translate([0.4, 0.4, 7]) cube([6.6, 4.9, 2.5]);  // XH plug
+// J20: Phoenix MSTBVA vertical header + MSTB plug from above; pin1 = KiCad x of pin 1
+J20 = [129, 107.5];
+module rocker_header() {
+    at([J20[0] - 3.65, J20[1] - 4.91]) color("limegreen") cube([12.4, 8.8, 8]);           // header
+    at([J20[0] - 2.55, J20[1] - 4.5], top + 8) color("green") cube([10.2, 8, 12]);       // plug
 }
-SW_Y = 108;
-
 // KCD1 / T85 style 2-pin mini rocker, mounted vertically; x = centre (tray).
 // Bezel and paddle in front of the panel, body behind it (from the 2 mm recess),
 // two 4.8 mm spade terminals stacked on the centreline at the back.
@@ -55,6 +62,19 @@ module rocker(x) {
     color("red") translate([x - 5.5, -panel_t - 5, rz - 8.5]) rotate([-12, 0, 0]) cube([11, 3, 17]);   // paddle
     color([0.15, 0.15, 0.15]) translate([x - 6.5, -(panel_t - sw_rocker_t), rz - 9.5]) cube([13, 16, 19]); // body
     color("silver") for (dz = [-4.5, 4.5]) translate([x - 2.4, 14, rz + dz - 0.4]) cube([4.8, 7, 0.8]);    // spades
+}
+module main_switch() {
+    x = sw_t([sw_rocker_x, 0])[0];
+    rocker(x);
+    // spades -> flag receptacles -> leads over to the J20 plug's top
+    j = sw_t(J20);
+    for (i = [0, 1]) {
+        sz = sw_rocker_z + (i ? 4.5 : -4.5);
+        color("royalblue") translate([x - 3, 20.5, sz - 3]) cube([6, 4, 6]);
+        wire([[x - 1 + 2 * i, 22.5, sz - 3], [x - 8, 22, top + 24],
+              [j[0] + 5.08 * i, j[1], top + 24], [j[0] + 5.08 * i, j[1], top + 20]],
+             i ? YEL : RED, 1.2);
+    }
 }
 
 module board() {
@@ -74,30 +94,13 @@ module board() {
         color([0.1, 0.1, 0.1]) translate([0, 0, 18]) cylinder(d = 4, h = 14); // brick cable
     }
     led(sw_led_x[0]);
+    rocker_header();
     for (k = [0 : NCH - 1]) {
         fuse(x0(k) + 1.74, 122.63);
         regulator(x0(k) + 7.58);
-        jst(x0(k) + 5.08);
-        led(sw_led_x[k + 1]);
         usbc(x0(k) + 8.5);
     }
 }
 
-module front_parts()
-    for (k = [0 : NCH - 1]) {
-        x = sw_t([sw_led_x[k + 1], 0])[0];
-        rocker(x);
-        // spades -> JST plug on the board: flag (90 degree) receptacles, leads drop
-        // straight down in front of the fuses
-        j = sw_t([x0(k) + 5.08, SW_Y]);
-        for (i = [0, 1]) {
-            sz = sw_rocker_z + (i ? 4.5 : -4.5);
-            color("royalblue") translate([x - 3, 20.5, sz - 3]) cube([6, 4, 6]);                 // flag receptacle
-            wire([[x - 1 + 2 * i, 22.5, sz - 3], [x - 1 + 2 * i, 21, top + 15],
-                  [j[0] + 2.5 * i, j[1] + 1, top + 13], [j[0] + 2.5 * i, j[1] + 1, top + 9.5]],
-                 i ? YEL : RED, 1.2);
-        }
-    }
-
-translate([tray_x0, -0.5, 0]) { board(); front_parts(); }
+translate([tray_x0, -0.5, 0]) { board(); main_switch(); }
 translate([tray_x0, -0.5, 0]) color([0.95, 0.55, 0.1]) usb_clamp();   // printed USB clamp bar (orange)
