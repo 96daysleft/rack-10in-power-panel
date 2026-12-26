@@ -32,6 +32,10 @@ Ports on the three Wagos of each rail:
 | B | Link to A, link to C, modules 3–5 | Link to A, link to C, modules 3–5 |
 | C | Link to B, panel LED (through 1 kΩ), modules 6–8 | Link to B, panel LED, modules 6–8 |
 
+![The three Wagos of each rail joined by 18 AWG links: A to B, and B to C](docs/wago-links.svg)
+
+Four 18 AWG links in total: two red, two black. Never link a +12 V Wago to a GND one.
+
 - **Module fuses:** there's no room for eight inline blade holders. Solder a **2 A slow-blow axial pigtail fuse, rated 32 V DC or higher**, into each module's + lead, so one shorted module is less likely to take down the rest.
   - **Why this type:** a Pi 3B+ draws only about 0.6 A at 12 V, so 2 A leaves plenty of room. Slow-blow ignores the surge when a module powers up.
   - **Fitting:** put it close to the Wago so it protects most of the wire. It works either way round. Cover the fuse and both joints with heat-shrink.

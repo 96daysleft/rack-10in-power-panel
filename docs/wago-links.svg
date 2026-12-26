@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222">
+  <title>How the six Wago 221-415 connectors are linked</title>
+  <rect width="1000" height="640" fill="#fff"/>
+  <text x="30" y="34" font-size="19" font-weight="bold">Linking the six Wago 221-415 connectors</text>
+  <text x="30" y="56">Each Wago joins all 5 of its own ports. The thick links join three Wagos into one rail.</text>
+  <text x="30" y="90" text-anchor="start" font-size="16" font-weight="bold" fill="#c81e1e">+12 V rail (red wires)</text>
+  <rect x="30" y="104" width="300" height="74" rx="7" fill="#fdeaea" stroke="#c81e1e" stroke-width="2"/>
+  <text x="180" y="130" text-anchor="middle" font-weight="bold" font-size="16">Wago A</text>
+  <path d="M60 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="60" y="216" text-anchor="middle" font-size="13">Rocker</text>
+  <text x="60" y="232" text-anchor="middle" font-size="13">output</text>
+  <path d="M120 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="120" y="216" text-anchor="middle" font-size="13">GS308</text>
+  <text x="120" y="232" text-anchor="middle" font-size="13">lead</text>
+  <path d="M240 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="240" y="216" text-anchor="middle" font-size="13">Module</text>
+  <text x="240" y="232" text-anchor="middle" font-size="13">1</text>
+  <path d="M300 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="300" y="216" text-anchor="middle" font-size="13">Module</text>
+  <text x="300" y="232" text-anchor="middle" font-size="13">2</text>
+  <rect x="350" y="104" width="300" height="74" rx="7" fill="#fdeaea" stroke="#c81e1e" stroke-width="2"/>
+  <text x="500" y="130" text-anchor="middle" font-weight="bold" font-size="16">Wago B</text>
+  <path d="M500 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="500" y="216" text-anchor="middle" font-size="13">Module</text>
+  <text x="500" y="232" text-anchor="middle" font-size="13">3</text>
+  <path d="M560 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="560" y="216" text-anchor="middle" font-size="13">Module</text>
+  <text x="560" y="232" text-anchor="middle" font-size="13">4</text>
+  <path d="M620 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="620" y="216" text-anchor="middle" font-size="13">Module</text>
+  <text x="620" y="232" text-anchor="middle" font-size="13">5</text>
+  <rect x="670" y="104" width="300" height="74" rx="7" fill="#fdeaea" stroke="#c81e1e" stroke-width="2"/>
+  <text x="820" y="130" text-anchor="middle" font-weight="bold" font-size="16">Wago C</text>
+  <path d="M760 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="760" y="216" text-anchor="middle" font-size="13">LED +</text>
+  <text x="760" y="232" text-anchor="middle" font-size="13">via 1 kΩ</text>
+  <path d="M820 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="820" y="216" text-anchor="middle" font-size="13">Module</text>
+  <text x="820" y="232" text-anchor="middle" font-size="13">6</text>
+  <path d="M880 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="880" y="216" text-anchor="middle" font-size="13">Module</text>
+  <text x="880" y="232" text-anchor="middle" font-size="13">7</text>
+  <path d="M940 160V200" stroke="#c81e1e" stroke-width="3"/>
+  <text x="940" y="216" text-anchor="middle" font-size="13">Module</text>
+  <text x="940" y="232" text-anchor="middle" font-size="13">8</text>
+  <path d="M180 160V260H380V160" fill="none" stroke="#c81e1e" stroke-width="7" stroke-linejoin="round"/>
+  <text x="280.0" y="282" text-anchor="middle" font-weight="bold" fill="#c81e1e">link, 18 AWG</text>
+  <path d="M440 160V260H700V160" fill="none" stroke="#c81e1e" stroke-width="7" stroke-linejoin="round"/>
+  <text x="570.0" y="282" text-anchor="middle" font-weight="bold" fill="#c81e1e">link, 18 AWG</text>
+  <circle cx="60" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="120" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="180" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="240" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="300" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="380" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="440" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="500" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="560" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="620" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="700" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="760" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="820" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="880" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <circle cx="940" cy="158" r="9" fill="#fff" stroke="#c81e1e" stroke-width="2"/>
+  <text x="30" y="340" text-anchor="start" font-size="16" font-weight="bold" fill="#222">GND rail (black wires)</text>
+  <rect x="30" y="354" width="300" height="74" rx="7" fill="#ececec" stroke="#222" stroke-width="2"/>
+  <text x="180" y="380" text-anchor="middle" font-weight="bold" font-size="16">Wago A</text>
+  <path d="M60 410V450" stroke="#222" stroke-width="3"/>
+  <text x="60" y="466" text-anchor="middle" font-size="13">DC jack</text>
+  <text x="60" y="482" text-anchor="middle" font-size="13">−</text>
+  <path d="M120 410V450" stroke="#222" stroke-width="3"/>
+  <text x="120" y="466" text-anchor="middle" font-size="13">GS308</text>
+  <text x="120" y="482" text-anchor="middle" font-size="13">lead</text>
+  <path d="M240 410V450" stroke="#222" stroke-width="3"/>
+  <text x="240" y="466" text-anchor="middle" font-size="13">Module</text>
+  <text x="240" y="482" text-anchor="middle" font-size="13">1</text>
+  <path d="M300 410V450" stroke="#222" stroke-width="3"/>
+  <text x="300" y="466" text-anchor="middle" font-size="13">Module</text>
+  <text x="300" y="482" text-anchor="middle" font-size="13">2</text>
+  <rect x="350" y="354" width="300" height="74" rx="7" fill="#ececec" stroke="#222" stroke-width="2"/>
+  <text x="500" y="380" text-anchor="middle" font-weight="bold" font-size="16">Wago B</text>
+  <path d="M500 410V450" stroke="#222" stroke-width="3"/>
+  <text x="500" y="466" text-anchor="middle" font-size="13">Module</text>
+  <text x="500" y="482" text-anchor="middle" font-size="13">3</text>
+  <path d="M560 410V450" stroke="#222" stroke-width="3"/>
+  <text x="560" y="466" text-anchor="middle" font-size="13">Module</text>
+  <text x="560" y="482" text-anchor="middle" font-size="13">4</text>
+  <path d="M620 410V450" stroke="#222" stroke-width="3"/>
+  <text x="620" y="466" text-anchor="middle" font-size="13">Module</text>
+  <text x="620" y="482" text-anchor="middle" font-size="13">5</text>
+  <rect x="670" y="354" width="300" height="74" rx="7" fill="#ececec" stroke="#222" stroke-width="2"/>
+  <text x="820" y="380" text-anchor="middle" font-weight="bold" font-size="16">Wago C</text>
+  <path d="M760 410V450" stroke="#222" stroke-width="3"/>
+  <text x="760" y="466" text-anchor="middle" font-size="13">LED −</text>
+  <text x="760" y="482" text-anchor="middle" font-size="13"></text>
+  <path d="M820 410V450" stroke="#222" stroke-width="3"/>
+  <text x="820" y="466" text-anchor="middle" font-size="13">Module</text>
+  <text x="820" y="482" text-anchor="middle" font-size="13">6</text>
+  <path d="M880 410V450" stroke="#222" stroke-width="3"/>
+  <text x="880" y="466" text-anchor="middle" font-size="13">Module</text>
+  <text x="880" y="482" text-anchor="middle" font-size="13">7</text>
+  <path d="M940 410V450" stroke="#222" stroke-width="3"/>
+  <text x="940" y="466" text-anchor="middle" font-size="13">Module</text>
+  <text x="940" y="482" text-anchor="middle" font-size="13">8</text>
+  <path d="M180 410V510H380V410" fill="none" stroke="#222" stroke-width="7" stroke-linejoin="round"/>
+  <text x="280.0" y="532" text-anchor="middle" font-weight="bold" fill="#222">link, 18 AWG</text>
+  <path d="M440 410V510H700V410" fill="none" stroke="#222" stroke-width="7" stroke-linejoin="round"/>
+  <text x="570.0" y="532" text-anchor="middle" font-weight="bold" fill="#222">link, 18 AWG</text>
+  <circle cx="60" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="120" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="180" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="240" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="300" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="380" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="440" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="500" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="560" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="620" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="700" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="760" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="820" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="880" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <circle cx="940" cy="408" r="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <rect x="30" y="562" width="940" height="58" rx="7" fill="#fff3bf" stroke="#c90" stroke-width="2"/>
+  <text x="46" y="586" text-anchor="start" font-weight="bold">Never link the +12 V rail to the GND rail: that shorts the supply.</text>
+  <text x="46" y="607" text-anchor="start" >Each red module wire also has its own 2 A slow-blow fuse (not drawn here).</text>
+</svg>
