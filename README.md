@@ -46,7 +46,7 @@ Four 18 AWG links in total: two red, two black. Never link a +12 V Wago to a GND
 The fuses are the yellow sleeves on the red wires in the pictures above.
 
 - **Wire:** 18 AWG for the input and links, 20 AWG or thicker for the modules.
-- **Pi cables:** USB-C to micro-USB, 30 cm or shorter, **with the 5.1 kΩ CC resistor**. Store-bought cables have it. To make your own, see [`docs/usb-c-cables.md`](docs/usb-c-cables.md).
+- **Pi cables:** USB-C to micro-USB, 30 cm or shorter, **with the 5.1 kΩ CC resistor**. Store-bought cables should have it. To make your own by cutting USB-C to USB-C cables in half, see [`docs/usb-c-cables.md`](docs/usb-c-cables.md).
 
 ## Printing
 

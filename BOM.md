@@ -21,7 +21,10 @@ Prices are rough USD estimates (late 2026) and vary by vendor.
 | 8 | 2 A **slow-blow** (`T2A`, "slow break") axial-lead fuse, 3.6 × 10 mm, ≥ 32 V DC | Ceramic or glass, "straight pin", **not** fast (`F2A`). Many 250 V ones only state an AC rating, so check for a DC one. Smaller, with a 125 V DC rating: Littelfuse 473 series, 0473002. One goes in each module's + lead. Buy at least 10 | varies |
 | 8 | Heat-shrink, 5–6 mm before shrinking, ~30 mm long | Covers each fuse and both solder joints | $2 |
 | 1 | Male 5.5×2.1 mm barrel pigtail | Powers the GS308. Check it's center-positive | $2 |
-| 8 | USB-C to micro-USB cable, ≤ 30 cm | Must have the 5.1 kΩ CC resistor ([make your own](docs/usb-c-cables.md)) | varies |
+| 8 | USB-C to micro-USB cable, ≤ 30 cm | Must have the 5.1 kΩ CC resistor. Buy them, or [make your own](docs/usb-c-cables.md) with the parts below | varies |
+| 4 | USB-C to USB-C cable, 60 W / 3 A, USB 2.0 (only if making the Pi cables) | Cut in half, each makes two. Not USB-A to USB-C: those have no CC wire | varies |
+| 8 | 5.1 kΩ resistor, 1/8 W or 1/4 W (only if making the Pi cables) | Between CC (blue in the cable tested) and ground | $1 |
+| 8 | Micro-USB male pigtail (only if making the Pi cables) | Red and black are the only wires used | varies |
 | — | 18 AWG and 20 AWG red/black wire, heat-shrink | | $10 |
 
 ## Mounting
